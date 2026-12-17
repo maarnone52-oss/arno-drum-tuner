@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111414">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self' blob: data:; connect-src 'none'; img-src data:">
+<meta name="apple-mobile-web-app-title" content="Arno Drum Tuner">
+<meta name="application-name" content="Arno Drum Tuner">
+<title>Arno Drum Tuner · Accordatore per batteria</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#111414;color:#f5f2e9;font:16px/1.45 -apple-system,BlinkMacSystemFont,Arial,sans-serif;--o:#ff9862;--g:#86e5bf;--line:#343939;color-scheme:dark}main{max-width:1010px;margin:auto;padding:16px 14px 60px}header,.row,.spread,nav{display:flex;align-items:center;gap:8px}header,.spread{justify-content:space-between}header{margin-bottom:20px}h1{font-size:23px;letter-spacing:-1px;margin:0}h1 span{font-weight:400;color:#b8bfbb}b.logo{color:var(--o);letter-spacing:-2px;margin-right:8px}h2{font-size:18px;margin:0 0 12px}small,.muted,label{color:#b0bab6;font-size:13px}button,input,select,.file{font:inherit;font-size:16px;min-width:0;border-radius:12px;border:1px solid var(--line);background:#292e2e;color:inherit;padding:10px 12px;min-height:44px;cursor:pointer}button:active,.file:active{transform:scale(.98)}button:disabled{opacity:.42;cursor:default}input,select{width:100%;background:#151919}select{font-weight:600}.row>*{flex:1;min-width:0}button,.file{font-weight:600;font-size:14px;text-align:center}.file{display:grid;place-items:center}.primary{background:var(--o);color:#191b1a;border-color:transparent}.live{background:var(--g)}.flat{background:none;color:var(--o)}.stack{display:grid;gap:12px;align-content:start;min-width:0}.layout{display:grid;gap:16px;grid-template-columns:1.04fr 1fr}.panel,details{min-width:0;border:1px solid #303535;background:#1a1e1e;border-radius:21px;padding:17px}nav{background:#101313;border-radius:14px;padding:4px;gap:2px}nav button{flex:1;background:none;color:#b5bfbb;padding:7px 2px;border:0}nav .sel{background:#38403e;color:white}.dial{width:min(100%,345px);aspect-ratio:1;margin:7px auto;position:relative;display:grid;place-items:center;text-align:center;border-radius:50%;background:repeating-radial-gradient(circle,#262b2b 0 1px,transparent 1px 6px),radial-gradient(circle,#171a1a 56%,#303535 57%,#131717 60%,#494e4c 61%,#171a1a 62%,transparent 63%)}.dial:before{content:"";position:absolute;inset:19%;border-radius:50%;background:#171a1a;box-shadow:0 0 24px #121414}.reading{position:relative;pointer-events:none}.label{font-size:11px;text-transform:uppercase;letter-spacing:1.6px;color:#bcc6c2;font-weight:600}#hz{font-size:clamp(38px,12vw,62px);letter-spacing:-2px;line-height:1.12;font-weight:600}#note{color:var(--o);font-size:14px}.lug{position:absolute;transform:translate(-50%,-50%);background:#303636;line-height:1.15;padding:0;width:44px;height:44px;border-radius:50%;box-shadow:0 2px 6px #0006}.lug:active{transform:translate(-50%,-50%)}.lug small{display:block;color:inherit;font-size:11px}.lug.sel{background:var(--o);color:#151818}.ok{color:var(--g)}.off{color:var(--o)}#hint{text-align:center;font-weight:600;min-height:24px}#msg,#notice{font-size:14px;color:#ffd2af;overflow-wrap:anywhere}#notice:empty,#msg:empty{display:none}summary{cursor:pointer;font-weight:600;padding:3px 0}details[open] summary{margin-bottom:12px}p{margin:6px 0 12px}hr{border:0;border-top:1px solid var(--line);margin:2px 0}output{font-variant-numeric:tabular-nums}canvas{width:100%;height:125px;display:block}#peaks .spread{font-size:13px;padding:5px 0;border-bottom:1px solid var(--line)}[hidden]{display:none!important}.tag{border-radius:20px;font-size:11px;letter-spacing:1px;padding:5px 10px;background:#283330;color:var(--g)}.bar{height:5px;border-radius:5px;background:#363d3b;overflow:hidden}.bar div{height:100%;background:var(--g);width:0%}#kitTitle{max-width:56%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}a{color:var(--o)}@media(max-width:740px){.layout{grid-template-columns:1fr}main{max-width:520px;padding:12px 9px 48px}.panel,details{padding:13px}header{margin:4px 4px 14px}.dial{max-width:306px}h1{font-size:21px}}@media(max-width:360px){button,.file{font-size:13px;padding:8px}.lug{width:40px;height:40px;min-height:40px}}
+#samples{padding:10px 12px;border-radius:14px;background:#202927;border-color:#374e46}
+#samples summary{color:var(--g);font-size:15px}
+#samples button{text-align:left;overflow-wrap:anywhere}
+#samples .picked{color:var(--o);border-color:var(--o);background:#342922}
+#samples button.primary{text-align:center}
+#samples .stack{gap:8px}
+#description{font-size:15px;min-height:44px}
+#progress{transition:width .18s linear}
+#goal,#soundMsg{font-size:14px;color:var(--g)}
+#soundMsg:empty{display:none}
+@media(max-width:370px){header h1{font-size:18px;white-space:nowrap}header #demo{padding:7px}}
+</style>
+<main>
+<header><h1><b class="logo">◉</b>Arno <span>Drum Tuner</span></h1><button id="demo" class="flat">Prova demo</button></header>
+<noscript>Apri questo file in un browser con JavaScript attivo. L’anteprima di un file potrebbe mostrare solo l’interfaccia.</noscript>
+<div id="notice">Anteprima senza comandi attivi. Per usare il microfono, apri il link HTTPS direttamente in Safari.</div>
+<div class="layout"><div class="stack">
+<section class="panel stack">
+<div class="spread"><b id="kitTitle"></b><span class="tag" id="state">IN ATTESA</span></div>
+<div class="row"><select id="drum" aria-label="Tamburo"></select><select id="count" aria-label="Numero tiranti" style="flex:0 0 125px"></select></div>
+<details id="samples"><summary>♫  Libreria sonora · ascolta e confronta</summary>
+<div class="stack">
+<select id="group" aria-label="Famiglia di suoni"></select>
+<button id="play0"></button><button id="play1"></button><button id="play2"></button>
+<button id="compare"></button><div class="bar"><div id="progress"></div></div>
+<div id="description" aria-live="polite"></div><b id="pitches"></b><small id="lugsHz"></small>
+<button class="primary" id="adopt"></button><button id="forget">Rimuovi obiettivo e riferimenti</button>
+<div role="status" id="soundMsg"></div>
+<small>Colpi sintetizzati. Per sentire meglio i bassi usa le cuffie. Le frequenze ai tiranti sono indicative. La durata dipende anche dallo smorzamento. La riproduzione ferma il microfono.</small>
+</div></details><div id="goal" hidden></div>
+<nav id="modes"><button>Battente</button><button>Risonante</button><button>Centro</button></nav>
+<div class="dial" id="dial"><div class="reading"><div class="label" id="which"></div><div id="hz">—</div><small>Hz</small><div id="note">—</div></div></div>
+<div id="hint" aria-live="polite"></div>
+<div id="sim" hidden><label>Frequenza simulata in Hz<input type="range" min="35" max="650" step="1" value="214" id="slider"></label></div>
+<div class="row" id="capture"><button id="listen" class="primary">● Avvia ascolto</button><label class="file">Apri audio<input id="audio" type="file" accept="audio/*,.wav,.m4a,.mp3,.aac" hidden></label></div>
+<div class="bar" aria-label="Livello microfono"><div id="meter"></div></div><div id="msg" role="status"></div>
+<div class="row"><button id="save">Salva tirante</button><button id="ref">Usa come rif.</button></div>
+<div id="target" class="spread"><span id="targetText"></span><button class="flat" id="clear">Azzera rif.</button></div>
+</section>
+<details id="settings"><summary>Microfono e calibrazione</summary><div class="stack">
+<label>Ingresso<select id="input"><option value="">Predefinito del sistema</option></select></label>
+<div class="row"><label>Canale<select id="channel"><option>1</option></select></label><small id="rate">Avvia l’ascolto per rilevare gli ingressi.</small></div>
+<div class="bar"><div id="level"></div></div>
+<small>Collega il Dayton iMM-6C via USB-C o l’ECM8000 alla scheda con phantom. Scegli tra gli ingressi esposti dal browser. Controlla il livello con un colpo.</small>
+<label>Profilo<select id="profile"><option>Standard</option><option>Dayton iMM-6C</option><option>ECM8000</option></select></label>
+<label class="file">Importa curva di risposta .txt<input type="file" id="cal" hidden accept=".txt,.cal,.csv,text/plain"></label>
+<small id="curve"></small><button id="remove">Rimuovi curva</button>
+<small>Due colonne, frequenza in Hz e risposta in dB. La risposta viene sottratta allo spettro. Seleziona il profilo corretto anche per i file audio. Nessuna misura SPL assoluta.</small>
+</div></details>
+</div>
+<div class="stack">
+<section class="panel stack"><div class="spread"><b>Accordatura</b><small>Medie dei tiranti</small></div><div id="means" class="stack"></div><hr><div class="spread"><small>Risonante / battente</small><output id="ratio" class="ok"></output></div><div class="spread"><small>Centro salvato</small><output id="fund"></output></div><div class="spread"><small>Decadimento −20 dB</small><output id="decay"></output></div></section>
+<section class="panel"><div class="spread"><b>Spettro FFT</b><small id="caption">Ultimo colpo</small></div>
+<canvas id="chart" width="900" height="250" aria-label="Spettro di frequenza del colpo"></canvas>
+<div class="spread"><small>30 Hz</small><small>0 … −60 dB relativi</small><small>1500 Hz</small></div><div id="peaks"></div></section>
+<details id="kits"><summary>Le mie batterie</summary><div class="stack">
+<label>Nome del kit<input id="kitName" maxlength="60"></label>
+<label>Nome del tamburo<input id="drumName" maxlength="50"></label>
+<div class="row"><button id="add">+ Tamburo</button><button id="new">+ Kit</button></div>
+<button id="copy">Salva una copia del kit</button>
+<label>Apri kit<select id="library"></select></label>
+<div class="row"><button id="export">Esporta JSON</button><label class="file">Importa kit<input type="file" hidden id="restore" accept=".json,application/json"></label></div>
+<small id="storage">Salvataggio locale automatico. Esporta il kit per conservarne una copia fuori dal browser.</small>
+</div></details>
+<details><summary>Come accordare</summary>
+<p>Seleziona tamburo, pelle e numero di tiranti. Smorza la pelle opposta. Tocca un tirante sul cerchio e batti a circa 3 cm dal bordo. Salva una misura stabile e scegli «Usa come rif.».</p>
+<p>Passa al tirante opposto e ripeti. Regola di poco, mantenendo costanti posizione e forza. Il verde indica ±2 Hz. Il rapporto usa le letture salvate, anche parziali.</p>
+<p>Per «Centro» libera entrambe le pelli. Colpisci al centro e attendi 2 secondi. La fondamentale è una stima del primo picco significativo. Le armoniche indicate sono vicine a multipli interi. La nota usa La4 a 440 Hz.</p>
+<p>Per «Apri audio» scegli una registrazione di un colpo isolato, con un breve silenzio iniziale e 2 secondi di coda. Viene analizzato il primo attacco rilevato sul canale selezionato. Limite 15 MB.</p>
+<p>Se il microfono è bloccato, usa un file audio o la demo. Per il microfono in Safari è preferibile aprire questa pagina tramite HTTPS. Se i pulsanti non rispondono, stai probabilmente vedendo un’anteprima senza JavaScript.</p>
+<small>Elaborazione locale. Nessun caricamento di audio, nessuna libreria esterna. Il decadimento è il tempo per scendere di 20 dB dal massimo iniziale entro 1,5 s.</small></details>
+</div></div></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), head=()=>({ref:0,lugs:Array(8).fill(0)}), drum=name=>({name,heads:[head(),head()],center:null}), kit=name=>({name,drums:['Rullante','Tom 1','Tom 2','Timpano','Cassa'].map(drum)});
+let books=[kit('La mia batteria')],ki=0,di=0,side=0,lug=0,hit=null,demo=null,curves={},ctx,stream,proc,source,serial=0,channel=0,record=null,rest=0,floor=.001,loaded=null;
+const K=()=>demo||books[ki],D=()=>K().drums[di],H=()=>D().heads[side],center=()=>side===2,fmt=x=>x?x+' Hz':'—',say=s=>$('msg').textContent=s;
+$('notice').textContent='';
+function persist(){if(demo)return;try{localStorage.setItem('pelle_v3',JSON.stringify({books,ki,curves}))}catch{$('storage').textContent=$('notice').textContent='Salvataggio locale non disponibile. Esporta il kit in JSON.'}}
+try{let v=JSON.parse(localStorage.getItem('pelle_v3'));if(v){books=v.books;ki=v.ki;curves=v.curves}}catch{$('notice').textContent='Memoria locale non disponibile. Usa Esporta JSON.'}
+function note(f){let n=69+12*Math.log2(f/440),k=Math.round(n),c=Math.round((n-k)*100);return ['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'][k%12]+(Math.floor(k/12)-1)+' · '+(c>0?'+':'')+c+' cent'}
+function options(id,items,index){$(id).replaceChildren(...items.map((s,i)=>new Option(s,i)));$(id).selectedIndex=index}
+function activate(){di=lug=side=0;reset();render()}
+function reset(){hit=null;loaded=null;record=null;rest=0;say('');if(demo)simulate()}
+function render(){
+let d=D(),h=H(),f=hit?.f||0,r=h?.ref||0,delta=f-r,good=f&&!hit.clip;
+$('kitTitle').textContent=K().name;$('state').textContent=demo?'DEMO':stream?'IN ASCOLTO':loaded?'FILE AUDIO':'IN ATTESA';
+options('drum',K().drums.map(x=>x.name),di);options('count',Array.from({length:9},(_,i)=>(i+4)+' tiranti'),(h?.lugs.length||8)-4);
+$('count').hidden=center();[...$('modes').children].forEach((b,i)=>b.classList.toggle('sel',side===i));
+$('which').textContent=center()?'Centro':'Tirante '+(lug+1);$('hz').textContent=f||'—';$('note').textContent=f?note(f):'—';
+document.querySelectorAll('.lug').forEach(b=>b.remove());h?.lugs.forEach((v,i)=>{
+let b=document.createElement('button'),a=2*Math.PI*i/h.lugs.length;
+b.className='lug'+(i===lug?' sel':v&&r?Math.abs(v-r)<=2?' ok':' off':'');
+b.style.left=50+41*Math.sin(a)+'%';b.style.top=50-41*Math.cos(a)+'%';b.textContent=i+1;
+let s=document.createElement('small');s.textContent=v||'–';b.append(s);b.setAttribute('aria-label','Tirante '+(i+1)+' '+fmt(v));b.onclick=()=>{lug=i;reset();render()};$('dial').append(b)});
+$('hint').textContent=hit?.clip?'Segnale saturo · riduci il guadagno':!f?(center()?'Colpisci al centro':'Batti vicino al tirante '+(lug+1)):center()?'Fondamentale stimata':!r?'Scegli un riferimento':(Math.abs(delta)<=2?'In accordo':delta<0?'Tendi':'Allenta')+' · '+(delta>0?'+':'')+delta+' Hz';
+$('hint').className=good&&r&&Math.abs(delta)<=2?'ok':'off';$('save').disabled=$('ref').disabled=!good;$('save').textContent=center()?'Salva centro':'Salva tirante '+(lug+1);
+$('ref').hidden=$('target').hidden=center();$('targetText').textContent='Riferimento  '+fmt(r);$('clear').disabled=!r;
+$('demo').textContent=demo?'Esci dalla demo':'Prova demo';$('capture').hidden=$('settings').hidden=$('kits').hidden=!!demo;$('sim').hidden=!demo;
+$('listen').textContent=stream?'■ Ferma ascolto':'● Avvia ascolto';$('listen').classList.toggle('live',!!stream);
+$('means').replaceChildren();let av=d.heads.map((x,i)=>{let a=x.lugs.filter(Boolean),m=a.reduce((s,n)=>s+n,0)/a.length;
+let row=document.createElement('div');row.className='spread';row.innerHTML='<span>'+(i?'Risonante':'Battente')+' <small>'+a.length+'/'+x.lugs.length+'</small></span><output>'+(m?m.toFixed(1)+' Hz':'—')+'</output>';$('means').append(row);return m});
+$('ratio').textContent=av[0]*av[1]?(av[1]/av[0]).toFixed(3)+' ×':'—';
+$('fund').textContent=d.center?fmt(d.center.f)+' · '+note(d.center.f).split(' ·')[0]:'—';
+const t=d.center?.t;$('decay').textContent=t==null?'—':t<0?'Non rilevato':t.toFixed(2)+' s';
+if(!demo){if(document.activeElement!==$('kitName'))$('kitName').value=K().name;if(document.activeElement!==$('drumName'))$('drumName').value=d.name;options('library',books.map(x=>x.name),ki)}
+chart(hit);profileUI();soundPanel()
+}
+function fft(x,y){
+let n=x.length;
+for(let i=1,j=0;i<n;i++){let b=n>>1;while(j&b){j^=b;b>>=1}j|=b;if(i<j)[x[i],x[j]]=[x[j],x[i]]}
+for(let size=2;size<=n;size*=2){
+let a=-2*Math.PI/size,c=Math.cos(a),s=Math.sin(a);
+for(let i=0;i<n;i+=size){let u=1,v=0;
+for(let j=i;j<i+size/2;j++){
+let k=j+size/2,p=x[k]*u-y[k]*v,q=x[k]*v+y[k]*u;
+x[k]=x[j]-p;y[k]=y[j]-q;x[j]+=p;y[j]+=q;
+let tmp=u*c-v*s;v=u*s+v*c;u=tmp
+}}}}
+function decay(a,rate){
+let w=Math.round(.02*rate),top=0,peak=0,below=0;
+for(let i=0;i<Math.floor(a.length/w);i++){
+let p=0;for(let j=i*w;j<(i+1)*w;j++)p+=a[j]*a[j];
+if(i<5&&p>top){top=p;peak=i;below=0}
+below=p<top*.01?below+1:0;if(i>=5&&below>=3)return(i-below+1-peak)*w/rate
+}return -1}
+function analyze(a,rate){
+let n=2**Math.ceil(Math.log2(rate)),x=new Float64Array(n),y=new Float64Array(n),skip=Math.round(rate*.012),m=Math.min(a.length-skip,Math.round(rate*.24)),energy=0;
+if(m<rate*.09)return null;
+for(let i=0;i<m;i++){x[i]=a[skip+i]*(.5-.5*Math.cos(2*Math.PI*i/(m-1)));energy+=x[i]**2}
+if(energy<1e-10)return null;fft(x,y);
+let db=[],raw=[],top=-Infinity,curve=demo?null:curves[$('profile').selectedIndex]?.values;
+for(let f=0;f<=1500;f++){
+let k=f*n/rate,i=Math.floor(k),p=Math.hypot(x[i],y[i]),q=Math.hypot(x[i+1],y[i+1]);
+raw[f]=(p+(q-p)*(k-i))**2;db[f]=10*Math.log10(raw[f]+1e-25)-(curve?.[f]||0);
+if(f>=30)top=Math.max(top,db[f])
+}
+let r=H()?.ref||0,peaks=[],best=0;
+for(let f=30;f<1500;f++){
+if(db[f]<db[f-1]||db[f]<=db[f+1])continue;
+if(db[f]>top-36)peaks.push(f);
+if(f>650||r&&(f<r*.73||f>r*1.32)||raw[f]<.023*m*energy)continue;
+if(!best||db[f]>db[best])best=f
+}
+if(!best)return null;
+if(center())best=peaks.find(f=>f<=best&&db[f]>=db[best]-12)||best;
+return {f:best,db:db.map(x=>x-top),peaks:peaks.sort((a,b)=>db[b]-db[a]).slice(0,6).sort((a,b)=>a-b),t:center()?decay(a,rate):null,clip:a.some(v=>Math.abs(v)>=.999)}
+}
+function chart(h){
+let c=$('chart').getContext('2d');c.clearRect(0,0,900,250);c.strokeStyle='#363e3b';c.lineWidth=1;
+for(let y=20;y<250;y+=55){c.beginPath();c.moveTo(0,y);c.lineTo(900,y);c.stroke()}
+$('peaks').replaceChildren();$('caption').textContent=h?.t>0?'−20 dB · '+h.t.toFixed(2)+' s':h?.t===-1?'−20 dB non rilevati':'Ultimo colpo';
+if(!h){c.fillStyle='#b0bab6';c.font='30px sans-serif';c.textAlign='center';c.fillText('In attesa di un colpo',450,133);return}
+c.beginPath();c.moveTo(0,246);for(let i=30;i<=1500;i++)c.lineTo((i-30)/1470*900,20+Math.min(60,-h.db[i])*3.7);
+c.lineWidth=3;c.strokeStyle='#ff9862';c.stroke();c.lineTo(900,246);c.closePath();c.fillStyle='#ff986222';c.fill();
+for(let i of h.peaks){let r=i/h.f,b=document.createElement('div');b.className='spread';b.innerHTML='<b>'+fmt(i)+'</b><small>'+(i===h.f?'Misura':r>1.95&&Math.abs(Math.round(r)-r)<.04?'≈ armonica '+Math.round(r):'Parziale')+'</small><span>'+h.db[i].toFixed(1)+' dB</span>';$('peaks').append(b)}
+}
+function simulate(){
+let rate=24000,f=+$('slider').value,a=new Float32Array(rate*1.5);
+for(let i=0;i<a.length;i++){let t=i/rate,x=2*Math.PI*f*t;a[i]=.53*Math.exp(-4.4*t)*(Math.sin(x)+.38*Math.sin(x*1.61)+.25*Math.sin(2*x))}
+hit=analyze(a,rate);if(!hit)say('Fuori intervallo. Azzera il riferimento.');else say('Simulazione · i dati della demo sono temporanei.')
+}
+function result(a,r){hit=analyze(a,r);say(hit?'':'Colpo poco chiaro o fuori intervallo. Riprova o azzera il riferimento.');render()}
+function feed(a,r){
+let p=0,peak=0;for(let x of a){p+=x*x;peak=Math.max(peak,Math.abs(x))}
+let rms=Math.sqrt(p/a.length);$('level').style.width=Math.max(0,100+33*Math.log10(peak+1e-8))+'%';$('level').style.background=peak>.98?'#ff7755':'#86e5bf';
+$('meter').style.width=$('level').style.width;$('meter').style.background=$('level').style.background;
+if(!record){
+if(rest>0||rms<Math.max(.002,floor*3)){rest-=a.length;floor=.94*floor+.06*rms;return}
+record={a:new Float32Array(Math.ceil(r*(center()?1.5:.26))),i:0};say('Misura in corso…')
+}
+let len=Math.min(a.length,record.a.length-record.i);record.a.set(a.subarray(0,len),record.i);record.i+=len;
+if(record.i===record.a.length){let data=record.a;record=null;rest=.18*r;result(data,r)}
+}
+function stop(){
+clearTimeout(watch);waiting=false;serial++;if(proc){proc.onaudioprocess=null;proc.disconnect();proc=null}if(source){source.disconnect();source=null}
+if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+if(ctx){ctx.onstatechange=null;ctx.close().catch(()=>{});ctx=null}record=null;floor=.001;rest=0;$('meter').style.width=$('level').style.width='0%';$('listen').disabled=false
+}
+const AC=window.AudioContext||window.webkitAudioContext;
+function setChannels(n,r){channel=Math.min(n-1,channel);options('channel',Array.from({length:n},(_,i)=>'Canale '+(i+1)),channel);$('rate').textContent=r+' Hz · '+n+' canali disponibili'}
+let waiting=false,watch=0,frames=0;
+function explain(){
+ if(!AC)return 'Questo visualizzatore non supporta l’audio. Apri la pagina in Safari.';
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)return 'Microfono non disponibile qui. Apri il link HTTPS direttamente in Safari oppure scegli Apri audio.';
+ if((document.permissionsPolicy||document.featurePolicy)?.allowsFeature?.('microphone')===false)return 'Il visualizzatore blocca il microfono. Apri il link direttamente in Safari.';
+ return ''
+}
+function interrupted(id){
+ if(id!==serial)return;
+ stop();say('Audio sospeso. Tocca Avvia ascolto per ripartire.');render()
+}
+async function start(){
+ endSound();
+ stop();reset();let id=serial,device=$('input').value;render();
+ const reason=explain();if(reason){say(reason);return}
+ waiting=true;$('listen').textContent='Annulla';say('Consenti l’accesso al microfono quando richiesto.');
+ watch=setTimeout(()=>{if(id===serial&&waiting)say('In attesa del microfono. Se non appare la richiesta, controlla il permesso del sito in Safari o tocca Annulla.')},8000);
+ try{
+ const ac=new AC();ctx=ac;
+ ac.resume().catch(()=>{});
+ const capture=audio=>navigator.mediaDevices.getUserMedia({audio,video:false});
+ let s;
+ try{s=await capture(device?{deviceId:{exact:device}}:true)}
+ catch(err){if(!device||id!==serial||!['NotFoundError','OverconstrainedError'].includes(err.name))throw err;
+ $('input').value='';$('profile').selectedIndex=0;
+ throw Object.assign(new Error(),{name:'DeviceChanged'})}
+ if(id!==serial){s.getTracks().forEach(t=>t.stop());return}
+ stream=s;const track=s.getAudioTracks()[0];
+ if(!track)throw {name:'NotFoundError'};
+ track.onended=()=>{if(serial===id){stop();say('Microfono scollegato. Riavvia l’ascolto.');render()}};
+ if(ac.state!=='running')await Promise.race([ac.resume().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,1200))]);
+ if(id!==serial)return;
+ if(ac.state!=='running'){
+ clearTimeout(watch);waiting=false;$('listen').textContent='Riprendi audio';say('Microfono autorizzato. Tocca Riprendi audio per attivarlo.');return
+ }
+ connectMic(id)
+ }catch(e){if(id!==serial)return;stop();
+ const errors={NotAllowedError:'Accesso negato. Apri la pagina direttamente in Safari, poi nelle impostazioni del sito consenti il microfono e riprova.',NotFoundError:'Nessun microfono disponibile. Scollega gli accessori e prova con quello interno.',DeviceChanged:'Ingresso non disponibile. Tocca di nuovo Avvia ascolto per usare il microfono predefinito.',NotReadableError:'Microfono non disponibile. Chiudi le altre app che lo usano e riprova.',SecurityError:'Il visualizzatore blocca la registrazione. Apri il link HTTPS in Safari.'};
+ say(errors[e.name]||'Avvio audio fallito ('+(e.name||'errore audio')+'). Riprova in Safari.');render()}
+}
+function connectMic(id){
+ const track=stream.getAudioTracks()[0],settings=track.getSettings?.()||{};
+ source=ctx.createMediaStreamSource(stream);
+ let n=Math.max(1,Math.min(32,settings.channelCount||1));setChannels(n,ctx.sampleRate);
+ proc=ctx.createScriptProcessor(2048,n,1);
+ proc.onaudioprocess=e=>{if(id!==serial)return;frames++;if(channel<e.inputBuffer.numberOfChannels)feed(e.inputBuffer.getChannelData(channel),e.inputBuffer.sampleRate)};
+ source.connect(proc);proc.connect(ctx.destination);
+ clearTimeout(watch);waiting=false;frames=0;
+ watch=setTimeout(()=>{if(id===serial&&!frames){stop();say('Il microfono non invia audio. Controlla l’ingresso e riprova in Safari.');render()}},4500);
+ render();say(track.label||'Microfono attivo');
+ track.applyConstraints?.({echoCancellation:{ideal:false},noiseSuppression:{ideal:false},autoGainControl:{ideal:false}}).catch(()=>{});
+ track.onmute=()=>{if(id===serial)say('Ingresso silenziato. Controlla il microfono.')};
+ track.onunmute=()=>{if(id===serial)say('Microfono attivo')};
+ if(navigator.mediaDevices.enumerateDevices)navigator.mediaDevices.enumerateDevices().then(list=>{
+ if(id!==serial)return;
+ $('input').replaceChildren(new Option('Predefinito del sistema',''));list.filter(d=>d.kind==='audioinput'&&d.deviceId).forEach((d,i)=>$('input').add(new Option(d.label||'Ingresso '+(i+1),d.deviceId)));
+ $('input').value=settings.deviceId||'';if($('input').selectedIndex<0)$('input').selectedIndex=0
+ }).catch(()=>{})
+}
+function readChannel(){
+let a=loaded.getChannelData(channel),r=loaded.sampleRate,max=0;
+for(let x of a)max=Math.max(max,Math.abs(x));
+let begin=a.findIndex(v=>Math.abs(v)>=Math.max(.0005,max*.16));if(begin<0){hit=null;say('Nessun segnale sul canale selezionato.');render();return}
+result(a.subarray(begin,begin+Math.round(r*(center()?1.5:.26))),r)
+}
+$('audio').onchange=async e=>{
+let file=e.target.files[0];e.target.value='';if(!file)return;endSound();stop();reset();render();let id=serial;
+if(file.size>15e6)return say('Scegli una clip inferiore a 15 MB.');
+try{say('Lettura audio…');let c=new AC();ctx=c;let decoded=await c.decodeAudioData(await file.arrayBuffer());if(serial!==id)return;loaded=decoded;c.close();ctx=null;setChannels(loaded.numberOfChannels,loaded.sampleRate);readChannel()}
+catch{if(serial===id){stop();say('Audio non leggibile. Prova con un WAV o M4A breve.');render()}}
+};
+$('listen').onclick=async()=>{
+if(waiting){stop();say('Avvio annullato');render();return}
+if(stream&&!proc){let id=serial;try{
+await Promise.race([ctx.resume(),new Promise(resolve=>setTimeout(resolve,1500))]);if(id!==serial)return;
+if(ctx.state==='running')connectMic(id);else interrupted(id)
+}catch{interrupted(id)}return}
+if(stream){stop();say('Ascolto fermato');render()}else start()};
+$('channel').onchange=e=>{channel=e.target.selectedIndex;hit=null;record=null;if(loaded)readChannel();else render()};
+$('input').onchange=()=>{channel=0;$('profile').selectedIndex=0;if(stream)start();else render()};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream){stop();say('Ascolto sospeso');render()}});
+window.addEventListener('pagehide',stop);
+function profileUI(){let v=curves[$('profile').selectedIndex];$('curve').textContent=v?'Curva attiva · '+v.name:'Nessuna curva attiva';$('remove').disabled=!v}
+function changeProfile(){record=null;hit=null;if(loaded)readChannel();else render()}
+$('profile').onchange=changeProfile;
+$('cal').onchange=async e=>{
+let file=e.target.files[0];e.target.value='';if(!file)return;
+let key=$('profile').selectedIndex;if(!key)return alert('Prima seleziona il profilo Dayton o ECM8000.');
+try{
+if(file.size>2e6)throw Error();
+let points=[];for(let line of (await file.text()).split(/[\r\n]+/)){
+let [f,v]=line.trim().split(/[\s,;]+/).map(Number);
+if(!Number.isFinite(f)||!Number.isFinite(v))continue;
+if(f<=0||Math.abs(v)>60||points.length&&f<=points[points.length-1][0])throw Error();
+points.push([f,v])}
+if(points.length<2||points[0][0]>100||points[points.length-1][0]<650)throw Error();
+let k=1,values=[];for(let f=0;f<=1500;f++){
+while(k<points.length-1&&points[k][0]<f)k++;
+let [a,b]=points[k-1],[c,d]=points[k];values.push(b+(d-b)*Math.min(1,Math.max(0,Math.log(Math.max(f,1)/a)/Math.log(c/a))))}
+curves[key]={name:file.name,values};persist();changeProfile()
+}catch{alert('File non valido. Usa Hz crescenti e risposta in dB con punto decimale, da 100 Hz o meno fino ad almeno 650 Hz.')}
+};
+$('remove').onclick=()=>{delete curves[$('profile').selectedIndex];persist();changeProfile()};
+$('demo').onclick=()=>{stop();if(demo)demo=null;else{demo=kit('Batteria demo');demo.drums[0].heads[0].ref=220;$('slider').value=214}activate()};
+$('slider').oninput=()=>{simulate();render()};
+$('drum').onchange=e=>{di=e.target.selectedIndex;lug=0;reset();render()};
+[...$('modes').children].forEach((b,i)=>b.onclick=()=>{side=i;lug=0;reset();render()});
+$('count').onchange=e=>{let n=e.target.selectedIndex+4;if(!H().lugs.some(Boolean)||confirm('Azzerare i tiranti di questa pelle per cambiare numero?')){H().lugs=Array(n).fill(0);lug=0;reset();persist()}render()};
+$('ref').onclick=()=>{delete D().sound;H().ref=hit.f;persist();render()};
+$('clear').onclick=()=>{delete D().sound;H().ref=0;persist();if(demo)simulate();else if(loaded)readChannel();render()};
+$('save').onclick=()=>{if(!hit||hit.clip)return;if(center())D().center={f:hit.f,t:hit.t};else H().lugs[lug]=hit.f;say((center()?'Centro':'Tirante '+(lug+1))+' salvato · '+fmt(hit.f)+(demo?' · demo temporanea':''));persist();render()};
+$('kitName').onchange=e=>{K().name=e.target.value.trim()||'Kit';persist();render()};
+$('drumName').onchange=e=>{D().name=e.target.value.trim()||'Tamburo';persist();render()};
+$('add').onclick=()=>{di=K().drums.push(drum('Tamburo '+(K().drums.length+1)))-1;lug=0;reset();persist();render()};
+function addKit(x){ki=books.push(x)-1;persist();activate()}
+$('new').onclick=()=>addKit(kit('Kit '+(books.length+1)));
+$('copy').onclick=()=>{let x=JSON.parse(JSON.stringify(K()));x.name+=' · copia';addKit(x)};
+$('library').onchange=e=>{ki=e.target.selectedIndex;persist();activate()};
+$('export').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(K(),null,2)],{type:'application/json'}));a.download='Arno-Drum-Tuner-'+K().name.replace(/[^a-z0-9_-]/gi,'_')+'.json';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)};
+$('restore').onchange=async e=>{let file=e.target.files[0];e.target.value='';if(!file)return;try{
+if(file.size>1e6)throw Error();let x=JSON.parse(await file.text()),freq=f=>Number.isInteger(f)&&f>=0&&f<=650;
+if(typeof x.name!=='string'||!Array.isArray(x.drums)||!x.drums.length||!x.drums.every(d=>typeof d.name==='string'&&Array.isArray(d.heads)&&d.heads.length===2&&d.heads.every(h=>freq(h.ref)&&Array.isArray(h.lugs)&&h.lugs.length>=4&&h.lugs.length<=12&&h.lugs.every(freq))&&(d.center===null||freq(d.center.f)&&d.center.f>=30&&Number.isFinite(d.center.t))))throw Error();
+addKit(x)}catch{alert('Kit non valido. Seleziona un JSON esportato da Arno Drum Tuner.')}};
+const sounds=[[[158, 240, 325, 0.19], [190, 285, 365, 0.32], [222, 330, 405, 0.46]], [[137, 207, 230, 0.27], [161, 245, 268, 0.51], [185, 276, 310, 0.82]], [[108, 163, 185, 0.31], [126, 190, 213, 0.58], [147, 222, 248, 0.85]], [[72, 110, 125, 0.36], [85, 128, 145, 0.65], [98, 148, 167, 0.94]], [[48, 72, 83, 0.19], [56, 85, 96, 0.37], [66, 100, 111, 0.74]]];
+const decayTargets=[[.18,.32,.44],[.26,.52,.88],[.28,.64,.74],[.34,.62,.96],[.22,.34,.60]];
+const families=['Rullante','Tom 1 · alto','Tom 2 · medio','Timpano','Cassa'];
+const voices=[
+ [['Basso e secco','Colpo pieno, cordiera breve. Ascolta quanto presto torna il silenzio.'],['Corposo','Attacco netto e un po’ di coda della cordiera.'],['Alto e aperto','Nota brillante, con la cordiera che vibra più a lungo.']],
+ [['Compatto','Nota bassa e breve, per stacchi molto ravvicinati.'],['Cantabile','Dopo il colpo resta una nota rotonda e distinta.'],['Aperto','Suono alto che continua a cantare dopo l’attacco.']],
+ [['Scuro','Colpo morbido e corto, con poco anello finale.'],['Rotondo','Ascolta la nota che si stabilizza dopo l’attacco.'],['Risonante','Tono più alto e coda lunga per passaggi melodici.']],
+ [['Profondo','Corpo grave, con una coda controllata.'],['Ampio','Il basso si allarga dopo il colpo e si spegne gradualmente.'],['Sostenuto','Una nota ben definita che rimane in primo piano.']],
+ [['Incisiva','Attacco del battente in evidenza, basso molto breve.'],['Piena','Ascolta il peso del basso subito dopo il battente.'],['Aperta','Attacco morbido e una lunga coda intonata.']]];
+let family=0,choice=0,playing='',player=null,previousDrum=null;
+function selectSound(){
+ const [f,b,r]=sounds[family][choice];
+ $('description').textContent=voices[family][choice][1];
+ $('pitches').textContent='Centro '+f+' Hz · '+note(f).split(' ·')[0]+' · −20 dB in '+decayTargets[family][choice].toFixed(2).replace('.',',')+' s';
+ $('lugsHz').textContent='Battente '+b+' Hz  /  Risonante '+r+' Hz';
+ $('adopt').textContent='Usa per '+D().name;
+ $('group').selectedIndex=family;
+ for(let j=0;j<3;j++){
+ let el=$('play'+j);el.classList.toggle('picked',j===choice);
+ el.textContent=(playing===String(j)?'■  ':'▶  ')+voices[family][j][0]+' · '+sounds[family][j][0]+' Hz';
+ el.setAttribute('aria-pressed',j===choice?'true':'false')
+ }
+ $('compare').textContent=playing==='all'?'■  Ferma confronto':'▶  Confronta i tre colpi';
+}
+function endSound(){
+ if(player){player.pause();player.onended=player.ontimeupdate=player.onerror=null;player=null}
+ playing='';$('progress').style.width='0%';
+}
+function soundPanel(){
+ if(previousDrum!==D()){
+ endSound();previousDrum=D();
+ let name=D().name.toLowerCase();
+ family=/rull|snare/.test(name)?0:/cass|kick/.test(name)?4:/timpan|floor/.test(name)?3:/tom.*2/.test(name)?2:1;
+ choice=0;
+ if(validSound(D().sound))[family,choice]=D().sound;
+ $('soundMsg').textContent='';
+ }
+ let active=validSound(D().sound);
+ $('goal').hidden=!active;$('forget').hidden=!active;
+ if(active){
+ const [a,b]=D().sound,f=sounds[a][b][0];
+ $('goal').textContent=voices[a][b][0]+' · Obiettivo al centro '+fmt(f);
+ if(center())$('goal').textContent+=' · −20 dB in '+decayTargets[a][b].toFixed(2).replace('.',',')+' s';
+ if(center()&&hit?.f&&!hit.clip){let delta=hit.f-f;$('goal').textContent+=' · '+(delta>0?'+':'')+delta+' Hz'}
+ }
+ selectSound();
+}
+function validSound(x){return Array.isArray(x)&&x.length===2&&x.every(Number.isInteger)&&!!sounds[x[0]]?.[x[1]]}
+function audition(which){
+ let same=playing===which;endSound();
+ if(same){selectSound();return}
+ if(stream||waiting){stop();say('Microfono fermato per ascoltare gli esempi. Riavvialo per misurare.');render()}
+ playing=which;choice=which==='all'?0:Number(which);
+ const audio=new Audio('./audio/'+family+'-'+which+'.wav');player=audio;
+ $('soundMsg').textContent='';
+ audio.ontimeupdate=()=>{if(player!==audio)return;
+ $('progress').style.width=Math.min(100,audio.currentTime/(which==='all'?5.4:1.8)*100)+'%';
+ if(which==='all'){let j=Math.min(2,Math.floor(audio.currentTime/1.8));if(choice!==j){choice=j;selectSound()}}};
+ audio.onended=()=>{if(player===audio){endSound();selectSound()}};
+ const fail=()=>{if(player===audio){endSound();selectSound();$('soundMsg').textContent='Audio non disponibile. Ricarica la pagina e riprova.'}};
+ audio.onerror=fail;selectSound();audio.play().catch(fail)
+}
+options('group',families,0);
+$('group').onchange=e=>{endSound();family=e.target.selectedIndex;choice=0;$('soundMsg').textContent='';selectSound()};
+for(let j=0;j<3;j++)$('play'+j).onclick=()=>audition(String(j));
+$('compare').onclick=()=>audition('all');
+$('samples').ontoggle=()=>{if(!$('samples').open){endSound();selectSound()}};
+$('adopt').onclick=()=>{
+ endSound();selectSound();let [f,b,r]=sounds[family][choice];
+ if(D().heads.some(h=>h.ref)&&!confirm('Sostituire i riferimenti di entrambe le pelli? Le misure salvate restano invariate.'))return;
+ D().sound=[family,choice];D().heads[0].ref=b;D().heads[1].ref=r;
+ persist();reset();$('samples').open=false;render();say('Obiettivo impostato. Misura prima i tiranti e poi il centro.'+(demo?' Demo temporanea.':''))
+};
+$('forget').onclick=()=>{
+ if(!confirm('Rimuovere l’obiettivo e i due riferimenti? Le misure restano salvate.'))return;
+ delete D().sound;D().heads.forEach(h=>h.ref=0);persist();reset();render()
+};
+window.addEventListener('pagehide',endSound);
+
+render();
+if(explain())say(explain());
+</script></html>
