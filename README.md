@@ -29,3 +29,15 @@ L’app elabora l’audio sul dispositivo. I kit e le curve di calibrazione rima
 - `dist/audio/` contiene i colpi originali sintetizzati e cinque confronti.
 - `python3 sounds.py` rigenera i WAV e `notes.json` con NumPy e SciPy. Se modifichi i parametri, aggiorna anche le tabelle incorporate in `index.html`.
 - `node test.cjs` verifica le frequenze dei campioni, le sequenze e l’applicazione dei riferimenti con un’interfaccia simulata.
+
+## Guida tiranti
+
+Apri **Guida tiranti** e imposta la frequenza desiderata della pelle vicino al bordo. Seleziona un esempio dalla libreria oppure usa come riferimento un colpo stabile. La frequenza al centro del tamburo è una misura distinta.
+
+- Il contorno bianco identifica il tirante selezionato. Il microfono non localizza il punto colpito. Tocca sulla mappa la vite che stai controllando.
+- In blu lo scarto negativo indica di tendere, in arancione quello positivo indica di allentare. La barra e gli ultimi cinque valori mostrano l’avvicinamento. Non si può dedurre un numero preciso di giri dai soli Hz.
+- Due colpi entro ±2 Hz dall’obiettivo e distanti al massimo 2 Hz confermano e salvano il valore. Il pulsante propone il prossimo tirante, privilegiando la posizione opposta fra quelle non misurate. Toccalo quando sei pronto. Lascia circa un secondo tra colpi.
+- Le viti già misurate possono risentire delle altre regolazioni. Dopo il primo giro esegui una verifica completa. Se serve correggere, la guida propone una nuova verifica.
+- Con **Foto tamburo** puoi allineare una foto dall’alto al cerchio dei tiranti. La foto e la cronologia della guida rimangono in memoria nella scheda del browser e sono escluse dal kit JSON.
+
+Per esercitarti scegli **Prova demo**, attiva la guida e usa i pulsanti ±2 Hz e **Altro colpo**. I dati della demo non modificano il kit reale.
