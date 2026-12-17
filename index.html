@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111414">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self' blob: data:; connect-src 'none'; img-src data:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self' blob: data:; connect-src 'none'; img-src data: blob:">
 <meta name="apple-mobile-web-app-title" content="Arno Drum Tuner">
 <meta name="application-name" content="Arno Drum Tuner">
 <title>Arno Drum Tuner · Accordatore per batteria</title>
@@ -18,6 +18,44 @@
 #goal,#soundMsg{font-size:14px;color:var(--g)}
 #soundMsg:empty{display:none}
 @media(max-width:370px){header h1{font-size:18px;white-space:nowrap}header #demo{padding:7px}}
+#coachTools{display:grid;gap:8px}#guided[aria-pressed=true]{color:#10231b;background:var(--g)}
+#objective,#photoTools{padding:10px;border:1px solid var(--line);border-radius:14px}
+#overview,#coach{font-variant-numeric:tabular-nums}
+#overview .spread{font-size:14px}#editAim{min-height:32px;padding:4px 10px;color:var(--o);background:none}
+#segments{display:flex;gap:4px;margin:6px 0}
+#segments span{height:6px;flex:1;background:#424948;border-radius:4px}
+#dial{isolation:isolate}
+#photoMask{position:absolute;inset:1%;overflow:hidden;border-radius:50%;z-index:-1}
+#drumPhoto{width:100%;height:100%;object-fit:cover;display:block}
+#dial.photo:before{inset:24%;background:#101615df;box-shadow:0 0 16px #0005}
+#dial.coaching{background:radial-gradient(circle,#262e2e 0%,#1d2525 52%,#535a58 53%,#121515 54%,#151919 56%,#949c99 57%,#323837 59%,#121615 60%,transparent 61%),conic-gradient(#4c5453,#a6aeab,#373d3b,#929b99,#434946,#a2a9a7,#4c5453);box-shadow:0px 8px 18px #0005,inset 0 0 0 3px #0f1414,inset 0 0 0 5px #68716f}
+#dial.coaching:after{content:"";position:absolute;inset:14%;border-radius:50%;border:1px solid #ffffff24;pointer-events:none;z-index:-1}
+#dial.coaching .lug{font-size:15px;background:#1a2222;color:#d4dbd9;border:2px solid #697372}
+#dial.coaching .lug small{font-weight:bold;font-size:12px}
+#dial.coaching .low{color:#91d6ff;border-color:#76c2fa}
+#dial.coaching .high{color:#ffac82;border-color:var(--o)}
+#dial.coaching .checked{background:#16372c;color:var(--g);border-color:var(--g)}
+#dial.coaching .partial{color:#ffe28c;border-color:#ffe28c}
+#dial.coaching .suggest{outline:2px dashed var(--g);outline-offset:3px}
+#dial.coaching .sel{box-shadow:0 0 0 3px #101414,0 0 0 6px #fff,0 0 16px 7px #0007;z-index:2}
+#dial.coaching .reading{max-width:48%}
+#dial.coaching #hz{font-size:clamp(34px,10vw,50px)}
+#dial.coaching #note{font-size:12px}
+#dial.coaching .reading .label{letter-spacing:1px}
+#dial.coaching{margin:2px auto}
+#scale{position:relative;margin:7px 5px;height:9px;background:linear-gradient(90deg,#77bdec,#394d5c 39%,#233632 40%,#233632 60%,#604537 61%,#ff9862);border-radius:9px}
+#band{position:absolute;left:40%;width:20%;height:100%;background:#80ddb2}
+#needle{position:absolute;top:-6px;background:white;width:5px;height:21px;border-radius:5px;transform:translateX(-50%);box-shadow:0 0 0 2px #121919;transition:left .2s}
+#instruction{font-size:17px;font-weight:600;line-height:1.28;margin:10px 0 4px}
+#comparison,#trail{font-size:14px;color:#c3ceca}
+#trail{display:flex;gap:5px;margin:5px 0;align-items:center;flex-wrap:wrap}
+#trail span{border-radius:7px;background:#101515;padding:3px 7px}
+#advance{width:100%;margin-top:7px;background:var(--g)}
+#practice{margin-top:8px}#practice button{padding:7px 3px}
+#legend{font-size:13px;color:#c0cac5}#legend button{width:100%;margin-top:8px}
+@media(max-width:740px){main:has(.coaching) .layout>.stack:first-child>.panel{gap:9px}#dial.coaching{max-width:288px}}
+@media(max-width:365px){#dial.coaching .lug{width:39px;height:39px;min-height:39px}#dial.coaching .lug.sel{box-shadow:0 0 0 2px white}}
+.blue{color:#91d6ff}
 </style>
 <main>
 <header><h1><b class="logo">◉</b>Arno <span>Drum Tuner</span></h1><button id="demo" class="flat">Prova demo</button></header>
@@ -38,12 +76,43 @@
 <small>Colpi sintetizzati. Per sentire meglio i bassi usa le cuffie. Le frequenze ai tiranti sono indicative. La durata dipende anche dallo smorzamento. La riproduzione ferma il microfono.</small>
 </div></details><div id="goal" hidden></div>
 <nav id="modes"><button>Battente</button><button>Risonante</button><button>Centro</button></nav>
-<div class="dial" id="dial"><div class="reading"><div class="label" id="which"></div><div id="hz">—</div><small>Hz</small><div id="note">—</div></div></div>
+<div id="coachTools">
+<div class="row"><button id="guided" aria-pressed="false">◎ Guida tiranti</button><button id="photoSwitch">Foto tamburo</button></div>
+<div id="photoTools" hidden class="stack">
+<small>Fotografa la pelle dall’alto, con il cerchio intero al centro. La foto rimane sul dispositivo per questa sessione.</small>
+<label class="file">Scegli o scatta una foto<input type="file" id="photoFile" accept="image/*" hidden></label>
+<div id="align" hidden>
+<label>Ingrandimento<input id="zoom" type="range" min="75" max="230" value="100"></label>
+<div class="row"><label>Orizzontale<input id="panX" type="range" min="-60" max="60" value="0"></label><label>Verticale<input id="panY" type="range" min="-60" max="60" value="0"></label></div>
+<label>Posizione del tirante 1<input id="turn" type="range" min="-180" max="180" value="0"></label>
+<div class="row"><button id="removePhoto">Rimuovi foto</button><button id="aligned">Fine</button></div>
+</div></div>
+<div id="objective" hidden class="stack">
+<b>Scegli il suono da raggiungere</b>
+<small>Ascolta la libreria, usa un colpo che ti piace con «Usa come rif.» oppure inserisci i Hz vicino al tirante.</small>
+<div class="row"><input id="manualHz" type="number" min="30" max="650" inputmode="numeric" placeholder="30–650 Hz" aria-label="Obiettivo al tirante in Hz"><button id="setHz">Imposta Hz</button></div>
+<button id="pickPreset">Apri libreria sonora</button></div>
+<div id="overview" hidden>
+<div class="spread"><b id="stage"></b><span id="score"></span></div>
+<div id="segments"></div>
+<div class="spread"><small id="aim"></small><button id="editAim">Cambia</button></div>
+</div></div>
+<div class="dial" id="dial"><div id="photoMask" hidden><img alt="" id="drumPhoto"></div><div class="reading"><div class="label" id="which"></div><div id="hz">—</div><small>Hz</small><div id="note">—</div></div></div>
 <div id="hint" aria-live="polite"></div>
-<div id="sim" hidden><label>Frequenza simulata in Hz<input type="range" min="35" max="650" step="1" value="214" id="slider"></label></div>
+<div id="coach" hidden>
+<div id="scale"><div id="band"></div><i id="needle"></i></div>
+<div class="spread"><small>↓ Troppo basso</small><small>±2 Hz</small><small>Troppo alto ↑</small></div>
+<div id="instruction" role="status" aria-live="polite"></div>
+<div id="comparison"></div>
+<div id="trail" aria-label="Ultimi colpi sul tirante"></div>
+<div id="practice" class="row" hidden><button id="looser">−2 Hz</button><button id="again">Altro colpo</button><button id="tighter">+2 Hz</button></div>
+<button id="advance" class="primary" hidden></button>
+</div>
+<div id="sim" hidden><label>Frequenza simulata in Hz<input type="range" min="30" max="650" step="1" value="214" id="slider"></label></div>
 <div class="row" id="capture"><button id="listen" class="primary">● Avvia ascolto</button><label class="file">Apri audio<input id="audio" type="file" accept="audio/*,.wav,.m4a,.mp3,.aac" hidden></label></div>
 <div class="bar" aria-label="Livello microfono"><div id="meter"></div></div><div id="msg" role="status"></div>
-<div class="row"><button id="save">Salva tirante</button><button id="ref">Usa come rif.</button></div>
+<div class="row" id="saveRow"><button id="save">Salva tirante</button><button id="ref">Usa come rif.</button></div>
+<div id="legend" hidden><span class="blue">− Tendi</span> · <span class="off">+ Allenta</span> · <span class="ok">✓ Confermato</span><br>Il numero sotto la vite è lo scarto in Hz. Tocca il tirante prima del colpo. L’app misura solo la posizione selezionata.<button id="restart">Ricomincia il giro</button></div>
 <div id="target" class="spread"><span id="targetText"></span><button class="flat" id="clear">Azzera rif.</button></div>
 </section>
 <details id="settings"><summary>Microfono e calibrazione</summary><div class="stack">
@@ -72,6 +141,9 @@
 <small id="storage">Salvataggio locale automatico. Esporta il kit per conservarne una copia fuori dal browser.</small>
 </div></details>
 <details><summary>Come accordare</summary>
+<p>Per seguire un giro premi Guida tiranti. Imposta i Hz al bordo della pelle o scegli un esempio. Per usare il suono attuale come obiettivo, salva un kit prima di iniziare e tocca Usa come rif. dopo un colpo stabile.</p>
+<p>Intervieni poco per volta. Con il tamburo visto dall’alto, sulla filettatura standard si tende in senso orario. Se la lettura si allontana, fermati e ripeti il colpo alla stessa distanza. Non forzare la chiave.</p>
+<p>La guida aggiorna solo il tirante indicato. Due colpi entro ±2 Hz dall’obiettivo e distanti al massimo 2 Hz confermano la misura e aggiornano il kit. Segui il pulsante per procedere a stella. Alla fine ricontrolla tutte le posizioni. Le foto e lo stato del giro restano nella scheda aperta.</p>
 <p>Seleziona tamburo, pelle e numero di tiranti. Smorza la pelle opposta. Tocca un tirante sul cerchio e batti a circa 3 cm dal bordo. Salva una misura stabile e scegli «Usa come rif.».</p>
 <p>Passa al tirante opposto e ripeti. Regola di poco, mantenendo costanti posizione e forza. Il verde indica ±2 Hz. Il rapporto usa le letture salvate, anche parziali.</p>
 <p>Per «Centro» libera entrambe le pelli. Colpisci al centro e attendi 2 secondi. La fondamentale è una stima del primo picco significativo. Le armoniche indicate sono vicine a multipli interi. La nota usa La4 a 440 Hz.</p>
@@ -101,7 +173,7 @@ document.querySelectorAll('.lug').forEach(b=>b.remove());h?.lugs.forEach((v,i)=>
 let b=document.createElement('button'),a=2*Math.PI*i/h.lugs.length;
 b.className='lug'+(i===lug?' sel':v&&r?Math.abs(v-r)<=2?' ok':' off':'');
 b.style.left=50+41*Math.sin(a)+'%';b.style.top=50-41*Math.cos(a)+'%';b.textContent=i+1;
-let s=document.createElement('small');s.textContent=v||'–';b.append(s);b.setAttribute('aria-label','Tirante '+(i+1)+' '+fmt(v));b.onclick=()=>{lug=i;reset();render()};$('dial').append(b)});
+let s=document.createElement('small');s.textContent=v||'–';b.append(s);b.setAttribute('aria-label','Tirante '+(i+1)+' '+fmt(v));paintLug(b,s,i);b.onclick=()=>guidePick(i);$('dial').append(b)});
 $('hint').textContent=hit?.clip?'Segnale saturo · riduci il guadagno':!f?(center()?'Colpisci al centro':'Batti vicino al tirante '+(lug+1)):center()?'Fondamentale stimata':!r?'Scegli un riferimento':(Math.abs(delta)<=2?'In accordo':delta<0?'Tendi':'Allenta')+' · '+(delta>0?'+':'')+delta+' Hz';
 $('hint').className=good&&r&&Math.abs(delta)<=2?'ok':'off';$('save').disabled=$('ref').disabled=!good;$('save').textContent=center()?'Salva centro':'Salva tirante '+(lug+1);
 $('ref').hidden=$('target').hidden=center();$('targetText').textContent='Riferimento  '+fmt(r);$('clear').disabled=!r;
@@ -113,7 +185,7 @@ $('ratio').textContent=av[0]*av[1]?(av[1]/av[0]).toFixed(3)+' ×':'—';
 $('fund').textContent=d.center?fmt(d.center.f)+' · '+note(d.center.f).split(' ·')[0]:'—';
 const t=d.center?.t;$('decay').textContent=t==null?'—':t<0?'Non rilevato':t.toFixed(2)+' s';
 if(!demo){if(document.activeElement!==$('kitName'))$('kitName').value=K().name;if(document.activeElement!==$('drumName'))$('drumName').value=d.name;options('library',books.map(x=>x.name),ki)}
-chart(hit);profileUI();soundPanel()
+chart(hit);profileUI();soundPanel();showGuide()
 }
 function fft(x,y){
 let n=x.length;
@@ -169,7 +241,7 @@ let rate=24000,f=+$('slider').value,a=new Float32Array(rate*1.5);
 for(let i=0;i<a.length;i++){let t=i/rate,x=2*Math.PI*f*t;a[i]=.53*Math.exp(-4.4*t)*(Math.sin(x)+.38*Math.sin(x*1.61)+.25*Math.sin(2*x))}
 hit=analyze(a,rate);if(!hit)say('Fuori intervallo. Azzera il riferimento.');else say('Simulazione · i dati della demo sono temporanei.')
 }
-function result(a,r){hit=analyze(a,r);say(hit?'':'Colpo poco chiaro o fuori intervallo. Riprova o azzera il riferimento.');render()}
+function result(a,r){hit=analyze(a,r);measureGuide();say(hit?'':'Colpo poco chiaro o fuori intervallo. Riprova o azzera il riferimento.');render()}
 function feed(a,r){
 let p=0,peak=0;for(let x of a){p+=x*x;peak=Math.max(peak,Math.abs(x))}
 let rms=Math.sqrt(p/a.length);$('level').style.width=Math.max(0,100+33*Math.log10(peak+1e-8))+'%';$('level').style.background=peak>.98?'#ff7755':'#86e5bf';
@@ -179,7 +251,7 @@ if(rest>0||rms<Math.max(.002,floor*3)){rest-=a.length;floor=.94*floor+.06*rms;re
 record={a:new Float32Array(Math.ceil(r*(center()?1.5:.26))),i:0};say('Misura in corso…')
 }
 let len=Math.min(a.length,record.a.length-record.i);record.a.set(a.subarray(0,len),record.i);record.i+=len;
-if(record.i===record.a.length){let data=record.a;record=null;rest=.18*r;result(data,r)}
+if(record.i===record.a.length){let data=record.a;record=null;rest=(activeGuide() ? .46 : .18)*r;result(data,r)}
 }
 function stop(){
 clearTimeout(watch);waiting=false;serial++;if(proc){proc.onaudioprocess=null;proc.disconnect();proc=null}if(source){source.disconnect();source=null}
@@ -296,7 +368,7 @@ $('slider').oninput=()=>{simulate();render()};
 $('drum').onchange=e=>{di=e.target.selectedIndex;lug=0;reset();render()};
 [...$('modes').children].forEach((b,i)=>b.onclick=()=>{side=i;lug=0;reset();render()});
 $('count').onchange=e=>{let n=e.target.selectedIndex+4;if(!H().lugs.some(Boolean)||confirm('Azzerare i tiranti di questa pelle per cambiare numero?')){H().lugs=Array(n).fill(0);lug=0;reset();persist()}render()};
-$('ref').onclick=()=>{delete D().sound;H().ref=hit.f;persist();render()};
+$('ref').onclick=()=>{delete D().sound;H().ref=hit.f;persist();$('objective').hidden=true;render()};
 $('clear').onclick=()=>{delete D().sound;H().ref=0;persist();if(demo)simulate();else if(loaded)readChannel();render()};
 $('save').onclick=()=>{if(!hit||hit.clip)return;if(center())D().center={f:hit.f,t:hit.t};else H().lugs[lug]=hit.f;say((center()?'Centro':'Tirante '+(lug+1))+' salvato · '+fmt(hit.f)+(demo?' · demo temporanea':''));persist();render()};
 $('kitName').onchange=e=>{K().name=e.target.value.trim()||'Kit';persist();render()};
@@ -382,13 +454,192 @@ $('adopt').onclick=()=>{
  endSound();selectSound();let [f,b,r]=sounds[family][choice];
  if(D().heads.some(h=>h.ref)&&!confirm('Sostituire i riferimenti di entrambe le pelli? Le misure salvate restano invariate.'))return;
  D().sound=[family,choice];D().heads[0].ref=b;D().heads[1].ref=r;
- persist();reset();$('samples').open=false;render();say('Obiettivo impostato. Misura prima i tiranti e poi il centro.'+(demo?' Demo temporanea.':''))
+ persist();reset();$('objective').hidden=true;$('samples').open=false;render();say('Obiettivo impostato. Misura prima i tiranti e poi il centro.'+(demo?' Demo temporanea.':''))
 };
 $('forget').onclick=()=>{
  if(!confirm('Rimuovere l’obiettivo e i due riferimenti? Le misure restano salvate.'))return;
  delete D().sound;D().heads.forEach(h=>h.ref=0);persist();reset();render()
 };
 window.addEventListener('pagehide',endSound);
+
+// Each head keeps a separate, temporary pass. Only confirmed readings enter kit storage.
+const sessions=new WeakMap(),pictures=new WeakMap();
+let guiding=false,shownHead=null;
+const activeGuide=()=>guiding&&!center()&&H().ref>0;
+const signed=x=>x>0?'+'+x:x<0?'−'+Math.abs(x):'0';
+function newPass(h,check=false){
+ const state={ref:h.ref,check,rows:h.lugs.map(()=>({history:[],done:false,last:null})),invalid:false};
+ sessions.set(h,state);return state
+}
+function pass(){
+ const h=H(),s=sessions.get(h);
+ return s&&s.ref===h.ref&&s.rows.length===h.lugs.length?s:newPass(h)
+}
+function nextLug(s,i){
+ const n=s.rows.length,remaining=s.rows.map((v,k)=>k).filter(k=>!s.rows[k].done&&k!==i);
+ // Visit unmeasured lugs first, then the largest remaining error. Break ties across the hoop.
+ function rank(k){
+ const row=s.rows[k],x=Math.abs(k-i);
+ return (row.last==null?10000:Math.abs(row.last-s.ref)*100)+Math.min(x,n-x)
+ }
+ return remaining.sort((a,b)=>rank(b)-rank(a))[0]
+}
+function measureGuide(){
+ if(!activeGuide())return;
+ const s=pass(),row=s.rows[lug];
+ if(!hit||hit.clip){s.invalid=true;row.streak=0;return}
+ s.invalid=false;
+ const f=hit.f,prev=row.last,inside=Math.abs(f-s.ref)<=2;
+ row.last=f;row.history.push(f);if(row.history.length>5)row.history.shift();
+ row.streak=inside?(row.streak&&Math.abs(f-prev)<=2?2:1):0;
+ row.done=row.streak===2;
+ if((!inside||prev!=null&&Math.abs(f-prev)>2)&&s.check){
+ // Any correction during verification requires another complete check.
+ s.check=false;s.redo=true
+ }
+ if(row.done){H().lugs[lug]=f;persist()}
+}
+function guidePick(i){
+ lug=i;reset();
+ if(activeGuide()){
+ const s=pass();s.invalid=false;
+ if(!s.rows[lug].done)s.rows[lug].streak=0;
+ if(demo){
+ const row=s.rows[i];$('slider').value=row.last??(s.check?s.ref:Math.min(650,Math.max(30,s.ref+(i%2?4:-6))));
+ simulate();measureGuide()
+ }}
+ render()
+}
+function enableGuide(){
+ endSound();guiding=true;$('objective').hidden=!!H().ref;
+ if(!H().ref){render();return}
+ guidePick(lug)
+}
+$('guided').onclick=()=>{
+ if(guiding){guiding=false;$('objective').hidden=true;reset();render()}else enableGuide()
+};
+$('editAim').onclick=()=>{$('objective').hidden=!$('objective').hidden;$('manualHz').value=H().ref};
+$('pickPreset').onclick=()=>{$('samples').open=true;$('samples').scrollIntoView({block:'start'})};
+$('setHz').onclick=()=>{
+ const f=Number($('manualHz').value);
+ if(!Number.isInteger(f)||f<30||f>650)return say('Inserisci un valore intero da 30 a 650 Hz.');
+ delete D().sound;H().ref=f;persist();enableGuide()
+};
+$('advance').onclick=()=>{
+ if(!activeGuide())return;
+ const s=pass();if(!s.rows[lug].done||s.invalid)return;
+ const i=nextLug(s,lug);
+ if(i!==undefined)return guidePick(i);
+ if(s.check){guiding=side===0;side=side===0?1:2;lug=0;reset();render();return}
+ newPass(H(),true);guidePick(0)
+};
+$('restart').onclick=()=>{newPass(H());guidePick(0)};
+function stepDemo(change){
+ $('slider').value=Math.min(650,Math.max(30,+$('slider').value+change));simulate();measureGuide();render()
+}
+$('looser').onclick=()=>stepDemo(-2);$('tighter').onclick=()=>stepDemo(2);$('again').onclick=()=>stepDemo(0);
+function paintLug(b,label,i){
+ const picture=pictures.get(H());
+ const a=2*Math.PI*i/H().lugs.length+(picture?.turn||0)*Math.PI/180;
+ b.style.left=50+41*Math.sin(a)+'%';b.style.top=50-41*Math.cos(a)+'%';
+ if(!activeGuide())return;
+ const s=pass(),row=s.rows[i],d=row.last-s.ref;
+ const cls=row.last==null?'':row.done?'checked':Math.abs(d)<=2?'partial':d<0?'low':'high';
+ const suggest=s.rows[lug].done&&!s.invalid&&nextLug(s,lug)===i;
+ b.className='lug '+cls+(i===lug?' sel':'')+(suggest?' suggest':'');
+ label.textContent=row.last==null?'–':row.done?'✓':signed(d);
+ b.setAttribute('aria-pressed',String(i===lug));
+ b.setAttribute('aria-label','Tirante '+(i+1)+(row.last==null?', da misurare':', '+row.last+' Hz, '+(row.done?'confermato':signed(d)+' Hz rispetto all’obiettivo'))+(suggest?', prossimo':''))
+}
+function showGuide(){
+ const on=activeGuide(),h=H();
+ $('coachTools').hidden=center();
+ $('guided').setAttribute('aria-pressed',String(guiding));
+ $('guided').textContent=guiding?'✓ Guida attiva':'◎ Guida tiranti';
+ $('overview').hidden=$('coach').hidden=$('legend').hidden=!on;
+ $('dial').classList.toggle('coaching',on);
+ $('save').hidden=$('hint').hidden=on;$('saveRow').hidden=on;
+ $('target').hidden=on||center();$('practice').hidden=!demo;
+ $('sim').hidden=!demo||on;
+ if(shownHead!==h){
+ shownHead=h;$('photoTools').hidden=true;$('manualHz').value=h?.ref||'';
+ $('objective').hidden=!guiding||!!h?.ref;
+ if(h&&pictures.has(h))for(const id of photoFields)$(id).value=pictures.get(h)[id]
+ }
+ if(!h?.ref&&guiding)$('objective').hidden=false;
+ if(!guiding)$('objective').hidden=true;
+ paintPhoto();
+ if(!on)return;
+ const s=pass(),row=s.rows[lug],f=row.last,d=f-s.ref,n=s.rows.length;
+ const success=s.rows.filter(x=>x.done).length,complete=success===n;
+ $('stage').textContent=s.check?'Giro di verifica':'Accordatura guidata';
+ $('score').textContent=success+' / '+n+' confermati';
+ $('aim').textContent='Obiettivo al tirante · '+fmt(s.ref);
+ $('segments').replaceChildren(...s.rows.map(x=>{
+ const el=document.createElement('span');
+ if(x.last!=null)el.style.background=x.done?'var(--g)':Math.abs(x.last-s.ref)<=2?'#ffe28c':x.last<s.ref?'#91d6ff':'var(--o)';
+ return el
+ }));
+ $('needle').hidden=f==null||s.invalid;
+ $('needle').style.left=Math.min(100,Math.max(0,50+d*5))+'%';
+ $('advance').hidden=true;
+ const trail=row.history,prev=trail[trail.length-2],diff=Math.abs(prev-s.ref)-Math.abs(d);
+ let text='',detail='',color='';
+ if(s.invalid){text=hit?.clip?'Segnale saturo. Riduci il livello.':'Colpo poco chiaro. Ripeti senza girare.';detail='La lettura non è stata conteggiata.'}
+ else if(f==null){
+ text='Tirante '+(lug+1)+' · '+(stream?'Batti a 3 cm dal bordo':'Avvia l’ascolto e batti vicino alla vite');
+ detail='Il cerchio bianco indica dove battere. Attendi un secondo tra i colpi.'
+ }else{
+ detail=prev==null?'Prima misura · '+fmt(f):diff>0?'Più vicino di '+diff+' Hz':diff<0?'Più lontano di '+(-diff)+' Hz':'Stessa distanza dall’obiettivo';
+ if(prev!=null&&(f-s.ref)*(prev-s.ref)<0&&Math.abs(d)>2)detail+=' · Hai superato il riferimento';
+ if(row.done){
+ color='ok';text='✓ Tirante '+(lug+1)+' confermato · '+fmt(f);
+ $('advance').hidden=false;
+ if(complete){
+ text=s.check?'✓ Pelle verificata sui '+n+' tiranti':'✓ Primo giro completato';
+ detail=s.check?'Tutti i tiranti sono entro ±2 Hz.':'Ricontrolla ogni vite. Le regolazioni possono spostare le altre.';
+ $('advance').textContent=s.check?(side===0?'Passa alla risonante':'Misura al centro'):'Inizia il giro di verifica'
+ }else{
+ $('advance').textContent='Passa al tirante '+(nextLug(s,lug)+1)+' →';
+ detail='Due colpi stabili. '+(stream?'Sposta la chiave e tocca il pulsante.':'Misura salvata.')
+ }
+ }else if(Math.abs(d)<=2){text='Fermati · ripeti il colpo senza girare';detail+=' · 1 di 2'}
+ else{
+ text=(d<0?'Tendi':'Allenta')+' di poco · tirante '+(lug+1)+' · '+signed(d)+' Hz';
+ color=d>0?'off':'blue';
+ detail+=diff<0?' · Ripeti il colpo prima di girare.':(d<0?' · Senso orario':' · Senso antiorario')+' con vite standard.'
+ }
+ }
+ $('instruction').textContent=text;$('instruction').className=color;
+ $('comparison').textContent=detail;
+ $('trail').replaceChildren(...trail.map(x=>{let el=document.createElement('span');el.textContent=fmt(x);el.className=Math.abs(x-s.ref)<=2?'ok':x<s.ref?'blue':'off';return el}));
+ if(s.redo&&!complete)$('comparison').textContent+=' Poi ripeti la verifica.'
+}
+const photoFields=['zoom','panX','panY','turn'];
+function paintPhoto(){
+ const p=pictures.get(H());
+ $('photoMask').hidden=$('align').hidden=!p;$('dial').classList.toggle('photo',!!p);
+ if(!p){$('drumPhoto').removeAttribute('src');return}
+ if($('drumPhoto').src!==p.url)$('drumPhoto').src=p.url;
+ $('drumPhoto').style.transform='translate('+p.panX+'%,'+p.panY+'%) scale('+p.zoom/100+')'
+}
+$('photoSwitch').onclick=()=>{$('photoTools').hidden=!$('photoTools').hidden};
+$('aligned').onclick=()=>{$('photoTools').hidden=true};
+$('photoFile').onchange=async e=>{
+ const file=e.target.files[0],h=H();e.target.value='';if(!file||!h)return;
+ if(!/^image\/(jpeg|png|webp|heic|heif|avif)$/i.test(file.type))return alert('Usa una foto JPEG, PNG, HEIC o WebP.');
+ const url=URL.createObjectURL(file),img=new Image();
+ try{
+ img.src=url;await img.decode();
+ const canvas=document.createElement('canvas'),size=Math.min(img.naturalWidth,img.naturalHeight);
+ canvas.width=canvas.height=900;
+ canvas.getContext('2d').drawImage(img,(img.naturalWidth-size)/2,(img.naturalHeight-size)/2,size,size,0,0,900,900);
+ const p={url:canvas.toDataURL('image/jpeg',.84),zoom:100,turn:0,panX:0,panY:0};
+ pictures.set(h,p);if(H()===h){for(const id of photoFields)$(id).value=p[id];render()}
+ }catch{alert('Foto non leggibile. Riprova con un JPEG.')}finally{URL.revokeObjectURL(url)}
+};
+for(const id of photoFields)$(id).oninput=()=>{const p=pictures.get(H());if(p){p[id]=+$(id).value;if(id==='turn')render();else paintPhoto()}};
+$('removePhoto').onclick=()=>{pictures.delete(H());render()};
 
 render();
 if(explain())say(explain());
