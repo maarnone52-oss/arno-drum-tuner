@@ -47,3 +47,7 @@ Per esercitarti scegli **Prova demo**, attiva la guida e usa i pulsanti ±2 Hz e
 Scegli un obiettivo, tocca **Guida vocale** e avvia l’ascolto. La guida usa la sintesi vocale del browser in italiano, con preferenza per una voce locale. Tocca **Ripeti** per riascoltare. Il microfono può restare attivo, ma l’analisi ignora i campioni durante l’annuncio e nei 450 ms successivi per evitare di misurare la voce.
 
 Con **Passa da solo al prossimo tirante** la posizione selezionata si aggiorna dopo la conferma e l’annuncio. Sposta la chiave e batti sulla vite indicata. Il passaggio all’altra pelle resta manuale. L’avanzamento automatico è disabilitato per i file audio importati. Se il browser non fornisce la sintesi vocale resta disponibile la guida visiva.
+
+## Controllo dell’ingresso
+
+Il livello si aggiorna anche durante le indicazioni vocali. La dicitura "In ascolto" richiede campioni audio non nulli sul canale selezionato. Dopo la frase e la pausa anti-eco, l’app prova a riattivare il contesto audio se sospeso. In assenza prolungata di segnale prova una riapertura dello stesso ingresso senza ripetere l’annuncio. Se appare **Ripristina microfono**, verifica il canale e tocca il pulsante. Le misure confermate del giro rimangono disponibili. Il comportamento di Safari e degli accessori USB richiede una verifica su iPhone.

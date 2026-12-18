@@ -76,3 +76,49 @@ $('repeatVoice').onclick();assert(quiet);$('voice').onclick();assert(!quiet&&!vo
 $('voice').onclick();utterance.onerror();assert(!voiceOn&&!quiet&&guiding);
 console.log('Guida vocale simulata OK')
 `,{Audio,assert,console,document,window:{speechSynthesis:fakeVoice,SpeechSynthesisUtterance:class{constructor(text){this.text=text}},addEventListener(){}},Option:El,localStorage:{getItem:()=>null},clearTimeout(){},setTimeout(fn,ms){if(ms===450)tail=fn},endTail(){tail()}});
+
+// Simulate iOS interruption during speech, mute, callbacks that send zeroes and missing callbacks.
+let time=10000,voiceTail,opens=0;
+class MockContext{
+ constructor(){this.sampleRate=48000;this.state='running'}
+ async resume(){this.state='running'}
+ async close(){this.state='closed'}
+ createScriptProcessor(){return {connect(){},disconnect(){}}}
+ createMediaStreamSource(){return {connect(){},disconnect(){}}}
+}
+const navigator={audioSession:{type:'auto'},mediaDevices:{async getUserMedia(){
+ opens++;
+ const track={enabled:true,muted:false,readyState:'live',stop(){this.readyState='ended'}};
+ return {getTracks:()=>[track],getAudioTracks:()=>[track]}
+}}};
+vm.runInNewContext(js+`
+(async()=>{
+ H().ref=200;guiding=true;
+ await start();
+ assert.equal(navigator.audioSession.type,'play-and-record');
+ const block=new Float32Array(2048).fill(.0001);
+ feed(block,48000);assert.equal(inputStatus,'IN ASCOLTO');
+ $('voice').onclick();assert(quiet);assert.equal(inputStatus,'GUIDA VOCALE');
+ feed(new Float32Array(2048).fill(.4),48000);
+ assert(parseFloat($('meter').style.width)>50);assert(!record);
+ ctx.state='interrupted';utterance.onend();finishEcho();
+ assert.equal(ctx.state,'running');assert(!quiet);
+ const hitData=Float32Array.from({length:14400},(_,i)=>.4*Math.sin(2*Math.PI*200*i/48000)*Math.exp(-i/5400));
+ feed(hitData,48000);assert.equal(hit.f,200);assert(quiet);
+ utterance.onend();finishEcho();feed(block,48000);assert.equal(inputStatus,'IN ASCOLTO');
+ stream.getAudioTracks()[0].muted=true;monitorMic(serial);
+ assert.equal(inputStatus,'INGRESSO MUTO');assert(!$('retryMic').hidden);
+ stream.getAudioTracks()[0].muted=false;feed(block,48000);
+ advanceClock(3000);feed(new Float32Array(2048),48000);monitorMic(serial);
+ assert.equal(inputStatus,'NESSUN SEGNALE');
+ advanceClock(1400);await monitorMic(serial);
+ assert.equal(countOpens(),2);assert(proc);assert(!quiet);
+ advanceClock(3200);monitorMic(serial);assert.equal(inputStatus,'AUDIO SOSPESO');
+ assert.equal(countOpens(),2);assert(!$('retryMic').hidden);
+ feed(block,48000);assert.equal(inputStatus,'IN ASCOLTO');
+ $('repeatVoice').onclick();advanceClock(10000);monitorMic(serial);
+ assert(!quiet&&!voiceOn);feed(block,48000);assert.equal(inputStatus,'IN ASCOLTO');
+ stop();assert.equal(navigator.audioSession.type,'auto');assert(!stream);
+ console.log('Ripresa microfono, VU, silenzio, voce bloccata e arresto OK')
+})()
+`,{Audio,assert,console,document,navigator,Date:{now:()=>time},advanceClock:n=>time+=n,countOpens:()=>opens,window:{AudioContext:MockContext,isSecureContext:true,speechSynthesis:fakeVoice,SpeechSynthesisUtterance:class{constructor(text){this.text=text}},addEventListener(){}},Option:El,localStorage:{getItem:()=>null},clearTimeout(){},setTimeout(fn,ms){if(ms===450)voiceTail=fn},finishEcho(){voiceTail()}}).catch(e=>{console.error(e);process.exitCode=1})

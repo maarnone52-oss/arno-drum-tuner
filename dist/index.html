@@ -117,7 +117,7 @@
 </div>
 <div id="sim" hidden><label>Frequenza simulata in Hz<input type="range" min="30" max="650" step="1" value="214" id="slider"></label></div>
 <div class="row" id="capture"><button id="listen" class="primary">● Avvia ascolto</button><label class="file">Apri audio<input id="audio" type="file" accept="audio/*,.wav,.m4a,.mp3,.aac" hidden></label></div>
-<div class="bar" aria-label="Livello microfono"><div id="meter"></div></div><div id="msg" role="status"></div>
+<div class="bar" aria-label="Livello microfono"><div id="meter"></div></div><button id="retryMic" hidden>Ripristina microfono</button><div id="msg" role="status"></div>
 <div class="row" id="saveRow"><button id="save">Salva tirante</button><button id="ref">Usa come rif.</button></div>
 <div id="legend" hidden><span class="blue">− Tendi</span> · <span class="off">+ Allenta</span> · <span class="ok">✓ Confermato</span><br>Il numero sotto la vite è lo scarto in Hz. Tocca il tirante prima del colpo. L’app misura solo la posizione selezionata.<button id="restart">Ricomincia il giro</button></div>
 <div id="target" class="spread"><span id="targetText"></span><button class="flat" id="clear">Azzera rif.</button></div>
@@ -148,7 +148,7 @@
 <small id="storage">Salvataggio locale automatico. Esporta il kit per conservarne una copia fuori dal browser.</small>
 </div></details>
 <details><summary>Come accordare</summary>
-<p>Attiva Guida vocale per sentire le indicazioni in italiano. Durante la voce l’analisi è sospesa. Aspetta circa mezzo secondo dopo ogni frase. Tocca «Ripeti» per riascoltare l’istruzione. Se scegli il passaggio automatico, sposta la chiave sul tirante annunciato dopo due colpi stabili. Per cambiare pelle serve il tuo tocco. Non serve parlare al telefono.</p>
+<p>Attiva Guida vocale per sentire le indicazioni in italiano. Durante la voce il livello resta visibile e il rilevamento dei colpi è sospeso. Se il segnale si interrompe, l’app tenta un ripristino. Se serve, tocca Ripristina microfono. Aspetta circa mezzo secondo dopo ogni frase. Tocca «Ripeti» per riascoltare l’istruzione. Se scegli il passaggio automatico, sposta la chiave sul tirante annunciato dopo due colpi stabili. Per cambiare pelle serve il tuo tocco. Non serve parlare al telefono.</p>
 <p>Per seguire un giro premi Guida tiranti. Imposta i Hz al bordo della pelle o scegli un esempio. Per usare il suono attuale come obiettivo, salva un kit prima di iniziare e tocca Usa come rif. dopo un colpo stabile.</p>
 <p>Intervieni poco per volta. Con il tamburo visto dall’alto, sulla filettatura standard si tende in senso orario. Se la lettura si allontana, fermati e ripeti il colpo alla stessa distanza. Non forzare la chiave.</p>
 <p>La guida aggiorna solo il tirante indicato. Due colpi entro ±2 Hz dall’obiettivo e distanti al massimo 2 Hz confermano la misura e aggiornano il kit. Segui il pulsante per procedere a stella. Alla fine ricontrolla tutte le posizioni. Le foto e lo stato del giro restano nella scheda aperta.</p>
@@ -173,7 +173,7 @@ function activate(){di=lug=side=0;reset();render()}
 function reset(){silenceVoice();hit=null;loaded=null;record=null;rest=0;say('');if(demo)simulate()}
 function render(){
 let d=D(),h=H(),f=hit?.f||0,r=h?.ref||0,delta=f-r,good=f&&!hit.clip;
-$('kitTitle').textContent=K().name;$('state').textContent=demo?'DEMO':stream?'IN ASCOLTO':loaded?'FILE AUDIO':'IN ATTESA';
+$('kitTitle').textContent=K().name;$('state').textContent=demo?'DEMO':stream?(inputStatus||'VERIFICA AUDIO'):loaded?'FILE AUDIO':'IN ATTESA';
 options('drum',K().drums.map(x=>x.name),di);options('count',Array.from({length:9},(_,i)=>(i+4)+' tiranti'),(h?.lugs.length||8)-4);
 $('count').hidden=center();[...$('modes').children].forEach((b,i)=>b.classList.toggle('sel',side===i));
 $('which').textContent=center()?'Centro':'Tirante '+(lug+1);$('hz').textContent=f||'—';$('note').textContent=f?note(f):'—';
@@ -251,10 +251,24 @@ hit=analyze(a,rate);if(!hit)say('Fuori intervallo. Azzera il riferimento.');else
 }
 function result(a,r){hit=analyze(a,r);measureGuide();say(hit?'':'Colpo poco chiaro o fuori intervallo. Riprova o azzera il riferimento.');render();talkHit()}
 function feed(a,r){
-if(quiet)return;
 let p=0,peak=0;for(let x of a){p+=x*x;peak=Math.max(peak,Math.abs(x))}
-let rms=Math.sqrt(p/a.length);$('level').style.width=Math.max(0,100+33*Math.log10(peak+1e-8))+'%';$('level').style.background=peak>.98?'#ff7755':'#86e5bf';
+let rms=Math.sqrt(p/a.length);$('level').style.width=Math.max(0,Math.min(100,100+25*Math.log10(peak+1e-8)))+'%';$('level').style.background=peak>.98?'#ff7755':'#86e5bf';
 $('meter').style.width=$('level').style.width;$('meter').style.background=$('level').style.background;
+// The VU meter remains live even while the voice is speaking.
+if(stream){
+ const now=Date.now();lastFrame=now;
+ if(quiet){setInputStatus('GUIDA VOCALE');return}
+ const track=stream.getAudioTracks()[0];
+ if(!track||track.muted||track.enabled===false||track.readyState==='ended'||ctx.state!=='running')return;
+ if(peak>0){
+  if(!signalSince)signalSince=now;
+  if(now-signalSince>1800)recovered=false;
+  lastSignal=now;
+  if(inputStatus!=='IN ASCOLTO'&&inputStatus!=='VERIFICA AUDIO')say('Microfono attivo');
+  setInputStatus('IN ASCOLTO')
+ }
+}
+if(quiet)return;
 if(!record){
 if(rest>0||rms<Math.max(.002,floor*3)){rest-=a.length;floor=.94*floor+.06*rms;return}
 record={a:new Float32Array(Math.ceil(r*(center()?1.5:.26))),i:0};say('Misura in corso…')
@@ -262,7 +276,69 @@ record={a:new Float32Array(Math.ceil(r*(center()?1.5:.26))),i:0};say('Misura in 
 let len=Math.min(a.length,record.a.length-record.i);record.a.set(a.subarray(0,len),record.i);record.i+=len;
 if(record.i===record.a.length){let data=record.a;record=null;rest=(activeGuide() ? .46 : .18)*r;result(data,r)}
 }
-function stop(){silenceVoice();
+// The audio track, Web Audio callbacks and non-zero samples can stop independently.
+let lastFrame=0,lastSignal=0,monitor=0,recovered=false,signalSince=0,restoreType=null;
+let inputStatus='',lastResume=0,voiceDeadline=0;
+function duplex(){
+ try{
+  const session=navigator.audioSession;
+  if(!session)return;
+  if(restoreType===null)restoreType=session.type||'auto';
+  if(session.type!=='play-and-record')session.type='play-and-record'
+ }catch{}
+}
+function releaseDuplex(){
+ if(restoreType!==null){try{navigator.audioSession.type=restoreType}catch{}restoreType=null}
+}
+function setInputStatus(text){
+ if(text===inputStatus)return;
+ inputStatus=text;
+ $('state').textContent=text;
+ $('retryMic').hidden=!stream||!['AUDIO SOSPESO','INGRESSO MUTO','NESSUN SEGNALE'].includes(text);
+ if(!$('retryMic').hidden)$('meter').style.width=$('level').style.width='0%';
+ voiceUI()
+}
+function tryResume(){
+ if(!stream||!ctx||document.hidden||quiet)return;
+ duplex();
+ if(ctx.state==='running'||Date.now()-lastResume<650)return;
+ lastResume=Date.now();try{ctx.resume().catch(()=>{})}catch{}
+}
+function finishSpeech(){
+ quiet=false;voiceDeadline=0;record=null;rest=0;floor=.001;
+ if(stream&&proc){
+  lastSignal=lastFrame=Date.now();signalSince=0;
+  setInputStatus('VERIFICA AUDIO');tryResume()
+ }
+ voiceUI()
+}
+function monitorMic(id){
+ if(serial!==id||!stream||!proc||document.hidden)return;
+ const now=Date.now(),track=stream.getAudioTracks()[0];
+ if(quiet){
+  if(now>voiceDeadline)voiceFailure();
+  else {setInputStatus('GUIDA VOCALE');return}
+ }
+ const stalled=ctx.state!=='running'||now-lastFrame>1250;
+ const muted=!track||track.muted||track.readyState==='ended'||track.enabled===false;
+ const silent=now-lastSignal>2600;
+ if(!stalled&&!muted&&!silent)return;
+ record=null;signalSince=0;
+ setInputStatus(muted?'INGRESSO MUTO':stalled?'AUDIO SOSPESO':'NESSUN SEGNALE');
+ tryResume();
+ if(now-lastSignal<(silent&&!stalled&&!muted?4200:2200))return;
+ if(!recovered){
+  recovered=true;
+  return start(true);
+ }else{
+  say('Controlla il microfono e il canale selezionato. Tocca Ripristina microfono.');
+ }
+}
+$('retryMic').onclick=()=>start(true);
+
+function stop(keepSession=false){silenceVoice();
+clearTimeout(monitor);inputStatus='';$('retryMic').hidden=true;lastResume=0;
+if(keepSession!==true)releaseDuplex();
 clearTimeout(watch);waiting=false;serial++;if(proc){proc.onaudioprocess=null;proc.disconnect();proc=null}if(source){source.disconnect();source=null}
 if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
 if(ctx){ctx.onstatechange=null;ctx.close().catch(()=>{});ctx=null}record=null;floor=.001;rest=0;$('meter').style.width=$('level').style.width='0%';$('listen').disabled=false
@@ -280,18 +356,23 @@ function interrupted(id){
  if(id!==serial)return;
  stop();say('Audio sospeso. Tocca Avvia ascolto per ripartire.');render()
 }
-async function start(){
+async function start(repair=false){
  endSound();
- stop();reset();let id=serial,device=$('input').value;render();
+ if(!repair)recovered=false;
+ stop(repair);reset();let id=serial,device=$('input').value;render();
  const reason=explain();if(reason){say(reason);return}
- waiting=true;$('listen').textContent='Annulla';say('Consenti l’accesso al microfono quando richiesto.');
+ waiting=true;$('listen').textContent='Annulla';say(repair?'Ripristino del microfono…':'Consenti l’accesso al microfono quando richiesto.');
  watch=setTimeout(()=>{if(id===serial&&waiting)say('In attesa del microfono. Se non appare la richiesta, controlla il permesso del sito in Safari o tocca Annulla.')},8000);
  try{
- const ac=new AC();ctx=ac;
+ duplex();const ac=new AC();ctx=ac;
  ac.resume().catch(()=>{});
  const capture=audio=>navigator.mediaDevices.getUserMedia({audio,video:false});
  let s;
- try{s=await capture(device?{deviceId:{exact:device}}:true)}
+ try{
+  const constraints={echoCancellation:{ideal:false},noiseSuppression:{ideal:false},autoGainControl:{ideal:false}};
+  if(device)constraints.deviceId={exact:device};
+  s=await capture(constraints)
+ }
  catch(err){if(!device||id!==serial||!['NotFoundError','OverconstrainedError'].includes(err.name))throw err;
  $('input').value='';$('profile').selectedIndex=0;
  throw Object.assign(new Error(),{name:'DeviceChanged'})}
@@ -302,7 +383,7 @@ async function start(){
  if(ac.state!=='running')await Promise.race([ac.resume().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,1200))]);
  if(id!==serial)return;
  if(ac.state!=='running'){
- clearTimeout(watch);waiting=false;$('listen').textContent='Riprendi audio';say('Microfono autorizzato. Tocca Riprendi audio per attivarlo.');return
+ inputStatus='AUDIO SOSPESO';$('state').textContent=inputStatus;clearTimeout(watch);waiting=false;$('listen').textContent='Riprendi audio';say('Microfono autorizzato. Tocca Riprendi audio per attivarlo.');return
  }
  connectMic(id)
  }catch(e){if(id!==serial)return;stop();
@@ -317,11 +398,17 @@ function connectMic(id){
  proc.onaudioprocess=e=>{if(id!==serial)return;frames++;if(channel<e.inputBuffer.numberOfChannels)feed(e.inputBuffer.getChannelData(channel),e.inputBuffer.sampleRate)};
  source.connect(proc);proc.connect(ctx.destination);
  clearTimeout(watch);waiting=false;frames=0;
- watch=setTimeout(()=>{if(id===serial&&!frames){stop();say('Il microfono non invia audio. Controlla l’ingresso e riprova in Safari.');render()}},4500);
- render();say(track.label||'Microfono attivo');if(activeGuide())speakGuide('Batti sul tirante '+(lug+1)+'.');
- track.applyConstraints?.({echoCancellation:{ideal:false},noiseSuppression:{ideal:false},autoGainControl:{ideal:false}}).catch(()=>{});
- track.onmute=()=>{if(id===serial)say('Ingresso silenziato. Controlla il microfono.')};
- track.onunmute=()=>{if(id===serial)say('Microfono attivo')};
+ lastSignal=lastFrame=Date.now();signalSince=0;inputStatus='VERIFICA AUDIO';
+ function tick(){
+  if(id!==serial)return;
+  monitorMic(id);
+  if(id===serial)monitor=setTimeout(tick,400)
+ }
+ monitor=setTimeout(tick,400);
+ ctx.onstatechange=()=>{if(serial===id&&!quiet&&ctx.state!=='running')monitorMic(id)};
+ render();say(track.label||'Microfono attivo');
+ track.onmute=()=>{if(id===serial&&!quiet)monitorMic(id)};
+ track.onunmute=()=>{if(id===serial&&!quiet)tryResume()};
  if(navigator.mediaDevices.enumerateDevices)navigator.mediaDevices.enumerateDevices().then(list=>{
  if(id!==serial)return;
  $('input').replaceChildren(new Option('Predefinito del sistema',''));list.filter(d=>d.kind==='audioinput'&&d.deviceId).forEach((d,i)=>$('input').add(new Option(d.label||'Ingresso '+(i+1),d.deviceId)));
@@ -349,7 +436,7 @@ if(ctx.state==='running')connectMic(id);else interrupted(id)
 if(stream){stop();say('Ascolto fermato');render()}else start()};
 $('channel').onchange=e=>{silenceVoice();channel=e.target.selectedIndex;hit=null;record=null;if(loaded)readChannel();else render()};
 $('input').onchange=()=>{channel=0;$('profile').selectedIndex=0;if(stream)start();else render()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){silenceVoice();voiceUI()}if(document.hidden&&stream){stop();say('Ascolto sospeso');render()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){silenceVoice();voiceUI()}if(document.hidden&&(stream||waiting)){stop();say('Ascolto sospeso');render()}});
 window.addEventListener('pagehide',stop);
 function profileUI(){let v=curves[$('profile').selectedIndex];$('curve').textContent=v?'Curva attiva · '+v.name:'Nessuna curva attiva';$('remove').disabled=!v}
 function changeProfile(){silenceVoice();record=null;hit=null;if(loaded)readChannel();else render()}
@@ -502,14 +589,13 @@ function voiceUI(){
  $('voice').textContent=voiceOn?'◼ Disattiva voce':'◖ Guida vocale';
  $('repeatVoice').hidden=$('autoRow').hidden=!voiceOn;
  $('voiceInfo').hidden=!voiceOn&&!voiceError;
- $('voiceInfo').textContent=voiceError||(quiet?'Attendi la fine della voce…':!activeGuide()?'Scegli un obiettivo per iniziare.':stream?'Pronto · batti vicino al tirante '+(lug+1):demo?'Voce attiva · prova i comandi ±2 Hz':'Voce attiva · avvia l’ascolto');
+ $('voiceInfo').textContent=voiceError||(quiet?'Attendi la fine della voce…':!activeGuide()?'Scegli un obiettivo per iniziare.':stream?(inputStatus==='IN ASCOLTO'?'Pronto · batti vicino al tirante '+(lug+1):'Attendo il segnale del microfono…'):demo?'Voce attiva · prova i comandi ±2 Hz':'Voce attiva · avvia l’ascolto');
 }
 function silenceVoice(){
  clearTimeout(voiceWatch);clearTimeout(quietTimer);
  const current=utterance;utterance=null;
  if(current){current.onend=current.onerror=null;synth.cancel()}
- if(quiet){rest=Math.max(rest,(ctx?.sampleRate||48000)*.36);record=null}
- quiet=false
+ if(quiet){finishSpeech();rest=Math.max(rest,(ctx?.sampleRate||48000)*.36)}
 }
 function voiceFailure(){
  silenceVoice();voiceOn=false;$('autoNext').checked=false;
@@ -517,8 +603,9 @@ function voiceFailure(){
  voiceUI()
 }
 function speakGuide(message,after){
- if(!voiceOn||!guiding||center()||document.hidden)return;
- silenceVoice();endSound();record=null;quiet=true;voiceUI();
+ if(!voiceOn||!guiding||center()||document.hidden||waiting)return;
+ silenceVoice();endSound();record=null;quiet=true;voiceDeadline=Date.now()+9000;
+ if(stream)setInputStatus('GUIDA VOCALE');voiceUI();
  try{
  const u=new window.SpeechSynthesisUtterance(message);utterance=u;
  u.lang='it-IT';u.rate=1;
@@ -529,11 +616,11 @@ function speakGuide(message,after){
  if(utterance!==u)return;
  clearTimeout(voiceWatch);utterance=null;
  quietTimer=setTimeout(()=>{
- quiet=false;rest=0;record=null;voiceUI();
+ finishSpeech();
  if(voiceOn&&activeGuide()&&!document.hidden&&after)after()
  },450)
  };
- voiceWatch=setTimeout(()=>{if(utterance===u)voiceFailure()},12000);
+ voiceWatch=setTimeout(()=>{if(utterance===u)voiceFailure()},9000);
  synth.speak(u)
  }catch{voiceFailure()}
 }
