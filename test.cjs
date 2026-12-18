@@ -53,3 +53,26 @@ $('advance').onclick();assert.equal(side,1);assert(guiding);
 console.log('Guida 4–12 tiranti, direzione, verifica e demo OK')
 console.log('PASS')
 `,{Audio,confirm:()=>true,clearTimeout,setTimeout,fs,assert,console,document,window:{addEventListener(){}},Option:El,localStorage:{getItem:k=>store[k]||null,setItem:(k,v)=>store[k]=v},alert:console.log})
+
+// Simulate native speech events, including the tail of the loudspeaker signal.
+let spoken=[],tail;
+const fakeVoice={getVoices:()=>[{localService:true,lang:'it-IT'}],speak:u=>spoken.push(u),cancel(){}};
+vm.runInNewContext(js+`
+$('demo').onclick();$('voice').onclick();
+assert(voiceOn&&guiding&&quiet);
+assert(utterance.text.includes('Stringi'));
+assert.equal(utterance.lang,'it-IT');
+feed(new Float32Array(4096).fill(.8),48000);assert.equal(record,null);
+function finish(){utterance.onend();assert(quiet);endTail();assert(!quiet)}
+finish();
+$('autoNext').checked=true;$('autoNext').onchange();finish();
+$('tighter').onclick();assert(utterance.text.includes('vicino'));finish();
+$('looser').onclick();assert(utterance.text.includes('lontano'));finish();
+$('tighter').onclick();finish();$('tighter').onclick();
+assert(utterance.text.includes('Fermati'));finish();
+$('again').onclick();assert(utterance.text.includes('tirante 5'));assert.equal(lug,0);finish();assert.equal(lug,4);
+$('slider').value=226;$('again').onclick();assert(utterance.text.includes('Allenta'));finish();
+$('repeatVoice').onclick();assert(quiet);$('voice').onclick();assert(!quiet&&!voiceOn);
+$('voice').onclick();utterance.onerror();assert(!voiceOn&&!quiet&&guiding);
+console.log('Guida vocale simulata OK')
+`,{Audio,assert,console,document,window:{speechSynthesis:fakeVoice,SpeechSynthesisUtterance:class{constructor(text){this.text=text}},addEventListener(){}},Option:El,localStorage:{getItem:()=>null},clearTimeout(){},setTimeout(fn,ms){if(ms===450)tail=fn},endTail(){tail()}});

@@ -41,3 +41,9 @@ Apri **Guida tiranti** e imposta la frequenza desiderata della pelle vicino al b
 - Con **Foto tamburo** puoi allineare una foto dall’alto al cerchio dei tiranti. La foto e la cronologia della guida rimangono in memoria nella scheda del browser e sono escluse dal kit JSON.
 
 Per esercitarti scegli **Prova demo**, attiva la guida e usa i pulsanti ±2 Hz e **Altro colpo**. I dati della demo non modificano il kit reale.
+
+## Guida vocale
+
+Scegli un obiettivo, tocca **Guida vocale** e avvia l’ascolto. La guida usa la sintesi vocale del browser in italiano, con preferenza per una voce locale. Tocca **Ripeti** per riascoltare. Il microfono può restare attivo, ma l’analisi ignora i campioni durante l’annuncio e nei 450 ms successivi per evitare di misurare la voce.
+
+Con **Passa da solo al prossimo tirante** la posizione selezionata si aggiorna dopo la conferma e l’annuncio. Sposta la chiave e batti sulla vite indicata. Il passaggio all’altra pelle resta manuale. L’avanzamento automatico è disabilitato per i file audio importati. Se il browser non fornisce la sintesi vocale resta disponibile la guida visiva.

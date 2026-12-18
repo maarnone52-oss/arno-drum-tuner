@@ -56,6 +56,10 @@
 @media(max-width:740px){main:has(.coaching) .layout>.stack:first-child>.panel{gap:9px}#dial.coaching{max-width:288px}}
 @media(max-width:365px){#dial.coaching .lug{width:39px;height:39px;min-height:39px}#dial.coaching .lug.sel{box-shadow:0 0 0 2px white}}
 .blue{color:#91d6ff}
+#voice[aria-pressed=true]{color:var(--g);border-color:var(--g)}
+#autoRow{display:flex;align-items:center;gap:8px;font-size:14px;color:#e5ebe8}
+#autoNext{width:22px;min-height:22px;height:22px;accent-color:var(--g)}
+#voiceInfo{color:var(--g);font-size:14px}
 </style>
 <main>
 <header><h1><b class="logo">◉</b>Arno <span>Drum Tuner</span></h1><button id="demo" class="flat">Prova demo</button></header>
@@ -78,6 +82,9 @@
 <nav id="modes"><button>Battente</button><button>Risonante</button><button>Centro</button></nav>
 <div id="coachTools">
 <div class="row"><button id="guided" aria-pressed="false">◎ Guida tiranti</button><button id="photoSwitch">Foto tamburo</button></div>
+<div class="row"><button id="voice" aria-pressed="false">◖ Guida vocale</button><button id="repeatVoice" hidden>Ripeti</button></div>
+<label id="autoRow" hidden><input id="autoNext" type="checkbox">Passa da solo al prossimo tirante</label>
+<small id="voiceInfo" hidden></small>
 <div id="photoTools" hidden class="stack">
 <small>Fotografa la pelle dall’alto, con il cerchio intero al centro. La foto rimane sul dispositivo per questa sessione.</small>
 <label class="file">Scegli o scatta una foto<input type="file" id="photoFile" accept="image/*" hidden></label>
@@ -141,6 +148,7 @@
 <small id="storage">Salvataggio locale automatico. Esporta il kit per conservarne una copia fuori dal browser.</small>
 </div></details>
 <details><summary>Come accordare</summary>
+<p>Attiva Guida vocale per sentire le indicazioni in italiano. Durante la voce l’analisi è sospesa. Aspetta circa mezzo secondo dopo ogni frase. Tocca «Ripeti» per riascoltare l’istruzione. Se scegli il passaggio automatico, sposta la chiave sul tirante annunciato dopo due colpi stabili. Per cambiare pelle serve il tuo tocco. Non serve parlare al telefono.</p>
 <p>Per seguire un giro premi Guida tiranti. Imposta i Hz al bordo della pelle o scegli un esempio. Per usare il suono attuale come obiettivo, salva un kit prima di iniziare e tocca Usa come rif. dopo un colpo stabile.</p>
 <p>Intervieni poco per volta. Con il tamburo visto dall’alto, sulla filettatura standard si tende in senso orario. Se la lettura si allontana, fermati e ripeti il colpo alla stessa distanza. Non forzare la chiave.</p>
 <p>La guida aggiorna solo il tirante indicato. Due colpi entro ±2 Hz dall’obiettivo e distanti al massimo 2 Hz confermano la misura e aggiornano il kit. Segui il pulsante per procedere a stella. Alla fine ricontrolla tutte le posizioni. Le foto e lo stato del giro restano nella scheda aperta.</p>
@@ -162,7 +170,7 @@ try{let v=JSON.parse(localStorage.getItem('pelle_v3'));if(v){books=v.books;ki=v.
 function note(f){let n=69+12*Math.log2(f/440),k=Math.round(n),c=Math.round((n-k)*100);return ['Do','Do♯','Re','Re♯','Mi','Fa','Fa♯','Sol','Sol♯','La','La♯','Si'][k%12]+(Math.floor(k/12)-1)+' · '+(c>0?'+':'')+c+' cent'}
 function options(id,items,index){$(id).replaceChildren(...items.map((s,i)=>new Option(s,i)));$(id).selectedIndex=index}
 function activate(){di=lug=side=0;reset();render()}
-function reset(){hit=null;loaded=null;record=null;rest=0;say('');if(demo)simulate()}
+function reset(){silenceVoice();hit=null;loaded=null;record=null;rest=0;say('');if(demo)simulate()}
 function render(){
 let d=D(),h=H(),f=hit?.f||0,r=h?.ref||0,delta=f-r,good=f&&!hit.clip;
 $('kitTitle').textContent=K().name;$('state').textContent=demo?'DEMO':stream?'IN ASCOLTO':loaded?'FILE AUDIO':'IN ATTESA';
@@ -185,7 +193,7 @@ $('ratio').textContent=av[0]*av[1]?(av[1]/av[0]).toFixed(3)+' ×':'—';
 $('fund').textContent=d.center?fmt(d.center.f)+' · '+note(d.center.f).split(' ·')[0]:'—';
 const t=d.center?.t;$('decay').textContent=t==null?'—':t<0?'Non rilevato':t.toFixed(2)+' s';
 if(!demo){if(document.activeElement!==$('kitName'))$('kitName').value=K().name;if(document.activeElement!==$('drumName'))$('drumName').value=d.name;options('library',books.map(x=>x.name),ki)}
-chart(hit);profileUI();soundPanel();showGuide()
+chart(hit);profileUI();soundPanel();showGuide();voiceUI()
 }
 function fft(x,y){
 let n=x.length;
@@ -241,8 +249,9 @@ let rate=24000,f=+$('slider').value,a=new Float32Array(rate*1.5);
 for(let i=0;i<a.length;i++){let t=i/rate,x=2*Math.PI*f*t;a[i]=.53*Math.exp(-4.4*t)*(Math.sin(x)+.38*Math.sin(x*1.61)+.25*Math.sin(2*x))}
 hit=analyze(a,rate);if(!hit)say('Fuori intervallo. Azzera il riferimento.');else say('Simulazione · i dati della demo sono temporanei.')
 }
-function result(a,r){hit=analyze(a,r);measureGuide();say(hit?'':'Colpo poco chiaro o fuori intervallo. Riprova o azzera il riferimento.');render()}
+function result(a,r){hit=analyze(a,r);measureGuide();say(hit?'':'Colpo poco chiaro o fuori intervallo. Riprova o azzera il riferimento.');render();talkHit()}
 function feed(a,r){
+if(quiet)return;
 let p=0,peak=0;for(let x of a){p+=x*x;peak=Math.max(peak,Math.abs(x))}
 let rms=Math.sqrt(p/a.length);$('level').style.width=Math.max(0,100+33*Math.log10(peak+1e-8))+'%';$('level').style.background=peak>.98?'#ff7755':'#86e5bf';
 $('meter').style.width=$('level').style.width;$('meter').style.background=$('level').style.background;
@@ -253,7 +262,7 @@ record={a:new Float32Array(Math.ceil(r*(center()?1.5:.26))),i:0};say('Misura in 
 let len=Math.min(a.length,record.a.length-record.i);record.a.set(a.subarray(0,len),record.i);record.i+=len;
 if(record.i===record.a.length){let data=record.a;record=null;rest=(activeGuide() ? .46 : .18)*r;result(data,r)}
 }
-function stop(){
+function stop(){silenceVoice();
 clearTimeout(watch);waiting=false;serial++;if(proc){proc.onaudioprocess=null;proc.disconnect();proc=null}if(source){source.disconnect();source=null}
 if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
 if(ctx){ctx.onstatechange=null;ctx.close().catch(()=>{});ctx=null}record=null;floor=.001;rest=0;$('meter').style.width=$('level').style.width='0%';$('listen').disabled=false
@@ -309,7 +318,7 @@ function connectMic(id){
  source.connect(proc);proc.connect(ctx.destination);
  clearTimeout(watch);waiting=false;frames=0;
  watch=setTimeout(()=>{if(id===serial&&!frames){stop();say('Il microfono non invia audio. Controlla l’ingresso e riprova in Safari.');render()}},4500);
- render();say(track.label||'Microfono attivo');
+ render();say(track.label||'Microfono attivo');if(activeGuide())speakGuide('Batti sul tirante '+(lug+1)+'.');
  track.applyConstraints?.({echoCancellation:{ideal:false},noiseSuppression:{ideal:false},autoGainControl:{ideal:false}}).catch(()=>{});
  track.onmute=()=>{if(id===serial)say('Ingresso silenziato. Controlla il microfono.')};
  track.onunmute=()=>{if(id===serial)say('Microfono attivo')};
@@ -338,12 +347,12 @@ await Promise.race([ctx.resume(),new Promise(resolve=>setTimeout(resolve,1500))]
 if(ctx.state==='running')connectMic(id);else interrupted(id)
 }catch{interrupted(id)}return}
 if(stream){stop();say('Ascolto fermato');render()}else start()};
-$('channel').onchange=e=>{channel=e.target.selectedIndex;hit=null;record=null;if(loaded)readChannel();else render()};
+$('channel').onchange=e=>{silenceVoice();channel=e.target.selectedIndex;hit=null;record=null;if(loaded)readChannel();else render()};
 $('input').onchange=()=>{channel=0;$('profile').selectedIndex=0;if(stream)start();else render()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&stream){stop();say('Ascolto sospeso');render()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){silenceVoice();voiceUI()}if(document.hidden&&stream){stop();say('Ascolto sospeso');render()}});
 window.addEventListener('pagehide',stop);
 function profileUI(){let v=curves[$('profile').selectedIndex];$('curve').textContent=v?'Curva attiva · '+v.name:'Nessuna curva attiva';$('remove').disabled=!v}
-function changeProfile(){record=null;hit=null;if(loaded)readChannel();else render()}
+function changeProfile(){silenceVoice();record=null;hit=null;if(loaded)readChannel();else render()}
 $('profile').onchange=changeProfile;
 $('cal').onchange=async e=>{
 let file=e.target.files[0];e.target.value='';if(!file)return;
@@ -431,7 +440,7 @@ function soundPanel(){
  selectSound();
 }
 function validSound(x){return Array.isArray(x)&&x.length===2&&x.every(Number.isInteger)&&!!sounds[x[0]]?.[x[1]]}
-function audition(which){
+function audition(which){silenceVoice();voiceUI();
  let same=playing===which;endSound();
  if(same){selectSound();return}
  if(stream||waiting){stop();say('Microfono fermato per ascoltare gli esempi. Riavvialo per misurare.');render()}
@@ -484,6 +493,93 @@ function nextLug(s,i){
  }
  return remaining.sort((a,b)=>rank(b)-rank(a))[0]
 }
+// One short instruction at a time. Never feed speech or its room echo into the detector.
+const synth=window.speechSynthesis;
+const canSpeak=!!(synth&&window.SpeechSynthesisUtterance);
+let voiceOn=false,utterance=null,voiceWatch=0,quietTimer=0,quiet=false,voiceError='';
+function voiceUI(){
+ $('voice').setAttribute('aria-pressed',String(voiceOn));
+ $('voice').textContent=voiceOn?'◼ Disattiva voce':'◖ Guida vocale';
+ $('repeatVoice').hidden=$('autoRow').hidden=!voiceOn;
+ $('voiceInfo').hidden=!voiceOn&&!voiceError;
+ $('voiceInfo').textContent=voiceError||(quiet?'Attendi la fine della voce…':!activeGuide()?'Scegli un obiettivo per iniziare.':stream?'Pronto · batti vicino al tirante '+(lug+1):demo?'Voce attiva · prova i comandi ±2 Hz':'Voce attiva · avvia l’ascolto');
+}
+function silenceVoice(){
+ clearTimeout(voiceWatch);clearTimeout(quietTimer);
+ const current=utterance;utterance=null;
+ if(current){current.onend=current.onerror=null;synth.cancel()}
+ if(quiet){rest=Math.max(rest,(ctx?.sampleRate||48000)*.36);record=null}
+ quiet=false
+}
+function voiceFailure(){
+ silenceVoice();voiceOn=false;$('autoNext').checked=false;
+ voiceError='Voce non disponibile. Riprova in Safari e verifica la voce italiana. La guida visiva resta attiva.';
+ voiceUI()
+}
+function speakGuide(message,after){
+ if(!voiceOn||!guiding||center()||document.hidden)return;
+ silenceVoice();endSound();record=null;quiet=true;voiceUI();
+ try{
+ const u=new window.SpeechSynthesisUtterance(message);utterance=u;
+ u.lang='it-IT';u.rate=1;
+ const local=(synth.getVoices?.()||[]).find(v=>v.localService&&/^it([-_]|$)/i.test(v.lang));
+ if(local)u.voice=local;
+ u.onerror=()=>{if(utterance===u)voiceFailure()};
+ u.onend=()=>{
+ if(utterance!==u)return;
+ clearTimeout(voiceWatch);utterance=null;
+ quietTimer=setTimeout(()=>{
+ quiet=false;rest=0;record=null;voiceUI();
+ if(voiceOn&&activeGuide()&&!document.hidden&&after)after()
+ },450)
+ };
+ voiceWatch=setTimeout(()=>{if(utterance===u)voiceFailure()},12000);
+ synth.speak(u)
+ }catch{voiceFailure()}
+}
+function feedbackText(){
+ if(!activeGuide())return 'Scegli una frequenza di riferimento.';
+ const s=pass(),row=s.rows[lug],num=lug+1;
+ if(s.invalid)return hit?.clip?'Segnale saturo. Riduci il livello.':'Colpo poco chiaro. Riprova.';
+ if(row.last==null)return 'Batti sul tirante '+num+'.';
+ if(row.done){
+ const next=nextLug(s,lug);
+ if(next!==undefined)return ($('autoNext').checked&&!loaded?'Bene. Passa al tirante ':'Bene. Seleziona il tirante ')+(next+1)+'.';
+ if(!s.check)return $('autoNext').checked&&!loaded?'Giro completo. Verifica il tirante uno.':'Giro completo. Tocca Inizia il giro di verifica.';
+ return side===0?'Pelle verificata. Passa alla risonante.':'Pelle verificata. Ora misura il centro.'
+ }
+ const delta=row.last-s.ref,prev=row.history[row.history.length-2];
+ if(Math.abs(delta)<=2)return 'Fermati. Ripeti il colpo.';
+ const direction=delta<0?'Stringi leggermente.':'Allenta leggermente.';
+ if(prev==null)return 'Tirante '+num+'. '+direction;
+ if(Math.abs(prev-s.ref)<Math.abs(delta))return 'Più lontano. Ripeti senza girare.';
+ if(Math.abs(prev-s.ref)>Math.abs(delta))return 'Più vicino. '+direction;
+ return direction
+}
+function talkHit(){
+ if(!voiceOn||!activeGuide())return;
+ const s=pass(),i=lug,row=s.rows[i],next=nextLug(s,i);
+ const move=$('autoNext').checked&&row.done&&!s.invalid&&!loaded&&(next!==undefined||!s.check);
+ const prompt=feedbackText();
+ speakGuide(prompt,move?()=>{
+ if(!activeGuide()||pass()!==s||i!==lug||!row.done||s.invalid||!$('autoNext').checked)return;
+ if(next===undefined)newPass(H(),true);
+ guidePick(next??0,true)
+ }:null)
+}
+$('voice').onclick=()=>{
+ if(voiceOn){silenceVoice();voiceOn=false;$('autoNext').checked=false;voiceUI();return}
+ if(!canSpeak){voiceFailure();return}
+ voiceOn=true;voiceError='';
+ if(!guiding){guiding=true;$('objective').hidden=!!H().ref;if(activeGuide()){guidePick(lug);return}}
+ voiceUI();speakGuide('Guida vocale attiva. '+feedbackText())
+};
+$('repeatVoice').onclick=()=>{if(activeGuide()&&pass().rows[lug].done)talkHit();else speakGuide(feedbackText())};
+$('autoNext').onchange=()=>{
+ if(voiceOn&&activeGuide())speakGuide($('autoNext').checked?'Avanzamento automatico attivo.':'Avanzamento manuale.')
+};
+window.addEventListener('pagehide',silenceVoice);
+
 function measureGuide(){
  if(!activeGuide())return;
  const s=pass(),row=s.rows[lug];
@@ -499,16 +595,17 @@ function measureGuide(){
  }
  if(row.done){H().lugs[lug]=f;persist()}
 }
-function guidePick(i){
+function guidePick(i,automatic=false){
  lug=i;reset();
  if(activeGuide()){
  const s=pass();s.invalid=false;
  if(!s.rows[lug].done)s.rows[lug].streak=0;
  if(demo){
  const row=s.rows[i];$('slider').value=row.last??(s.check?s.ref:Math.min(650,Math.max(30,s.ref+(i%2?4:-6))));
- simulate();measureGuide()
+ simulate();if(!automatic)measureGuide()
  }}
- render()
+ render();
+ if(!automatic&&activeGuide()&&voiceOn)speakGuide(demo?feedbackText():(stream?'Batti sul tirante ':'Inizia dal tirante ')+(i+1)+'.')
 }
 function enableGuide(){
  endSound();guiding=true;$('objective').hidden=!!H().ref;
@@ -516,7 +613,7 @@ function enableGuide(){
  guidePick(lug)
 }
 $('guided').onclick=()=>{
- if(guiding){guiding=false;$('objective').hidden=true;reset();render()}else enableGuide()
+ if(guiding){voiceOn=false;voiceError='';$('autoNext').checked=false;guiding=false;$('objective').hidden=true;reset();render()}else enableGuide()
 };
 $('editAim').onclick=()=>{$('objective').hidden=!$('objective').hidden;$('manualHz').value=H().ref};
 $('pickPreset').onclick=()=>{$('samples').open=true;$('samples').scrollIntoView({block:'start'})};
@@ -530,12 +627,16 @@ $('advance').onclick=()=>{
  const s=pass();if(!s.rows[lug].done||s.invalid)return;
  const i=nextLug(s,lug);
  if(i!==undefined)return guidePick(i);
- if(s.check){guiding=side===0;side=side===0?1:2;lug=0;reset();render();return}
+ if(s.check){
+ guiding=side===0;side=side===0?1:2;lug=0;reset();render();
+ if(!center())speakGuide(activeGuide()?'Risonante. Batti sul tirante uno.':'Scegli un obiettivo per la risonante.');
+ return
+ }
  newPass(H(),true);guidePick(0)
 };
 $('restart').onclick=()=>{newPass(H());guidePick(0)};
 function stepDemo(change){
- $('slider').value=Math.min(650,Math.max(30,+$('slider').value+change));simulate();measureGuide();render()
+ $('slider').value=Math.min(650,Math.max(30,+$('slider').value+change));simulate();measureGuide();render();talkHit()
 }
 $('looser').onclick=()=>stepDemo(-2);$('tighter').onclick=()=>stepDemo(2);$('again').onclick=()=>stepDemo(0);
 function paintLug(b,label,i){
