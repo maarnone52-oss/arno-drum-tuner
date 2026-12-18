@@ -60,6 +60,10 @@
 #autoRow{display:flex;align-items:center;gap:8px;font-size:14px;color:#e5ebe8}
 #autoNext{width:22px;min-height:22px;height:22px;accent-color:var(--g)}
 #voiceInfo{color:var(--g);font-size:14px}
+#capture #listen{flex:1.55;min-height:48px;font-size:16px}
+#capture .file{min-height:48px}
+#capture + .bar{height:7px}
+#capture[hidden] + .bar{display:none}
 </style>
 <main>
 <header><h1><b class="logo">◉</b>Arno <span>Drum Tuner</span></h1><button id="demo" class="flat">Prova demo</button></header>
@@ -104,6 +108,8 @@
 <div id="segments"></div>
 <div class="spread"><small id="aim"></small><button id="editAim">Cambia</button></div>
 </div></div>
+<div class="row" id="capture"><button id="listen" class="primary">● Avvia ascolto</button><label class="file">Apri audio<input id="audio" type="file" accept="audio/*,.wav,.m4a,.mp3,.aac" hidden></label></div>
+<div class="bar" aria-label="Livello microfono"><div id="meter"></div></div><button id="retryMic" hidden>Ripristina microfono</button><div id="msg" role="status"></div>
 <div class="dial" id="dial"><div id="photoMask" hidden><img alt="" id="drumPhoto"></div><div class="reading"><div class="label" id="which"></div><div id="hz">—</div><small>Hz</small><div id="note">—</div></div></div>
 <div id="hint" aria-live="polite"></div>
 <div id="coach" hidden>
@@ -116,8 +122,6 @@
 <button id="advance" class="primary" hidden></button>
 </div>
 <div id="sim" hidden><label>Frequenza simulata in Hz<input type="range" min="30" max="650" step="1" value="214" id="slider"></label></div>
-<div class="row" id="capture"><button id="listen" class="primary">● Avvia ascolto</button><label class="file">Apri audio<input id="audio" type="file" accept="audio/*,.wav,.m4a,.mp3,.aac" hidden></label></div>
-<div class="bar" aria-label="Livello microfono"><div id="meter"></div></div><button id="retryMic" hidden>Ripristina microfono</button><div id="msg" role="status"></div>
 <div class="row" id="saveRow"><button id="save">Salva tirante</button><button id="ref">Usa come rif.</button></div>
 <div id="legend" hidden><span class="blue">− Tendi</span> · <span class="off">+ Allenta</span> · <span class="ok">✓ Confermato</span><br>Il numero sotto la vite è lo scarto in Hz. Tocca il tirante prima del colpo. L’app misura solo la posizione selezionata.<button id="restart">Ricomincia il giro</button></div>
 <div id="target" class="spread"><span id="targetText"></span><button class="flat" id="clear">Azzera rif.</button></div>
