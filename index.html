@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="it"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#111414">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self' blob: data:; connect-src 'none'; img-src data: blob:">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; media-src 'self' blob: data:; connect-src 'self'; img-src data: blob:">
 <meta name="apple-mobile-web-app-title" content="Arno Drum Tuner">
 <meta name="application-name" content="Arno Drum Tuner">
 <title>Arno Drum Tuner · Accordatore per batteria</title>
@@ -81,7 +81,8 @@
 <div id="description" aria-live="polite"></div><b id="pitches"></b><small id="lugsHz"></small>
 <button class="primary" id="adopt"></button><button id="forget">Rimuovi obiettivo e riferimenti</button>
 <div role="status" id="soundMsg"></div>
-<small>Colpi sintetizzati. Per sentire meglio i bassi usa le cuffie. Le frequenze ai tiranti sono indicative. La durata dipende anche dallo smorzamento. La riproduzione ferma il microfono.</small>
+<button class="flat" id="alternate">Non senti? Cambia lettore e riprova</button>
+<small>Colpi sintetizzati. Per sentire meglio i bassi usa le cuffie. Le frequenze ai tiranti sono indicative. La durata dipende anche dallo smorzamento. Aprendo la libreria si ferma il microfono. Per riprendere premi Avvia ascolto.</small>
 </div></details><div id="goal" hidden></div>
 <nav id="modes"><button>Battente</button><button>Risonante</button><button>Centro</button></nav>
 <div id="coachTools">
@@ -340,12 +341,19 @@ function monitorMic(id){
 }
 $('retryMic').onclick=()=>start(true);
 
-function stop(keepSession=false){silenceVoice();
+function stop(keepSession=false,toSpeaker=false){silenceVoice();
 clearTimeout(monitor);inputStatus='';$('retryMic').hidden=true;lastResume=0;
-if(keepSession!==true)releaseDuplex();
+
 clearTimeout(watch);waiting=false;serial++;if(proc){proc.onaudioprocess=null;proc.disconnect();proc=null}if(source){source.disconnect();source=null}
 if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
-if(ctx){ctx.onstatechange=null;ctx.close().catch(()=>{});ctx=null}record=null;floor=.001;rest=0;$('meter').style.width=$('level').style.width='0%';$('listen').disabled=false
+if(ctx){
+ ctx.onstatechange=null;
+ if(toSpeaker&&ctx.state!=='closed'){closeOutput();output=ctx}
+ else ctx.close().catch(()=>{});
+ ctx=null
+}
+if(keepSession!==true)releaseDuplex();
+record=null;floor=.001;rest=0;$('meter').style.width=$('level').style.width='0%';$('listen').disabled=false
 }
 const AC=window.AudioContext||window.webkitAudioContext;
 function setChannels(n,r){channel=Math.min(n-1,channel);options('channel',Array.from({length:n},(_,i)=>'Canale '+(i+1)),channel);$('rate').textContent=r+' Hz · '+n+' canali disponibili'}
@@ -368,7 +376,7 @@ async function start(repair=false){
  waiting=true;$('listen').textContent='Annulla';say(repair?'Ripristino del microfono…':'Consenti l’accesso al microfono quando richiesto.');
  watch=setTimeout(()=>{if(id===serial&&waiting)say('In attesa del microfono. Se non appare la richiesta, controlla il permesso del sito in Safari o tocca Annulla.')},8000);
  try{
- duplex();const ac=new AC();ctx=ac;
+ duplex();const ac=output&&output.state!=='closed'?output:new AC();output=null;ctx=ac;
  ac.resume().catch(()=>{});
  const capture=audio=>navigator.mediaDevices.getUserMedia({audio,video:false});
  let s;
@@ -426,9 +434,9 @@ let begin=a.findIndex(v=>Math.abs(v)>=Math.max(.0005,max*.16));if(begin<0){hit=n
 result(a.subarray(begin,begin+Math.round(r*(center()?1.5:.26))),r)
 }
 $('audio').onchange=async e=>{
-let file=e.target.files[0];e.target.value='';if(!file)return;endSound();stop();reset();render();let id=serial;
+let file=e.target.files[0];e.target.value='';if(!file)return;endSound();stop();closeOutput();reset();render();let id=serial;
 if(file.size>15e6)return say('Scegli una clip inferiore a 15 MB.');
-try{say('Lettura audio…');let c=new AC();ctx=c;let decoded=await c.decodeAudioData(await file.arrayBuffer());if(serial!==id)return;loaded=decoded;c.close();ctx=null;setChannels(loaded.numberOfChannels,loaded.sampleRate);readChannel()}
+try{say('Lettura audio…');let c=new AC();ctx=c;let decoded=await c.decodeAudioData(await file.arrayBuffer());if(serial!==id)return;loaded=decoded;output=c;ctx=null;setChannels(loaded.numberOfChannels,loaded.sampleRate);readChannel()}
 catch{if(serial===id){stop();say('Audio non leggibile. Prova con un WAV o M4A breve.');render()}}
 };
 $('listen').onclick=async()=>{
@@ -437,10 +445,10 @@ if(stream&&!proc){let id=serial;try{
 await Promise.race([ctx.resume(),new Promise(resolve=>setTimeout(resolve,1500))]);if(id!==serial)return;
 if(ctx.state==='running')connectMic(id);else interrupted(id)
 }catch{interrupted(id)}return}
-if(stream){stop();say('Ascolto fermato');render()}else start()};
+if(stream){stop(false,true);say('Ascolto fermato');render()}else start()};
 $('channel').onchange=e=>{silenceVoice();channel=e.target.selectedIndex;hit=null;record=null;if(loaded)readChannel();else render()};
 $('input').onchange=()=>{channel=0;$('profile').selectedIndex=0;if(stream)start();else render()};
-document.addEventListener('visibilitychange',()=>{if(document.hidden){silenceVoice();voiceUI()}if(document.hidden&&(stream||waiting)){stop();say('Ascolto sospeso');render()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){endSound();selectSound();silenceVoice();voiceUI()}if(document.hidden&&(stream||waiting)){stop();say('Ascolto sospeso');render()}});
 window.addEventListener('pagehide',stop);
 function profileUI(){let v=curves[$('profile').selectedIndex];$('curve').textContent=v?'Curva attiva · '+v.name:'Nessuna curva attiva';$('remove').disabled=!v}
 function changeProfile(){silenceVoice();record=null;hit=null;if(loaded)readChannel();else render()}
@@ -507,9 +515,86 @@ function selectSound(){
  }
  $('compare').textContent=playing==='all'?'■  Ferma confronto':'▶  Confronta i tre colpi';
 }
+// Use the unlocked capture context for playback after disconnecting its inputs.
+// A new source is required for every strike. Decoded buffers are reusable.
+let output=null,previewClock=0,playTimer=0,playEpoch=0,mediaOnly=false;
+const soundCache=new Map();
+function playbackMode(){
+ try{
+  const session=navigator.audioSession;
+  if(!session)return;
+  if(restoreType===null)restoreType=session.type||'auto';
+  session.type='playback'
+ }catch{}
+}
+function closeOutput(){
+ if(output){const old=output;output=null;old.onstatechange=null;old.close().catch(()=>{})}
+}
 function endSound(){
- if(player){player.pause();player.onended=player.ontimeupdate=player.onerror=null;player=null}
+ playEpoch++;clearTimeout(playTimer);clearTimeout(previewClock);
+ if(player){
+  const old=player;player=null;old.onended=old.ontimeupdate=old.onerror=null;
+  try{if(old.pause)old.pause();else{old.stop();old.disconnect()}}catch{}
+ }
  playing='';$('progress').style.width='0%';
+ if(!stream&&!waiting)releaseDuplex();
+}
+function updatePreview(which,seconds){
+ $('progress').style.width=Math.min(100,seconds/(which==='all'?5.4:1.8)*100)+'%';
+ if(which==='all'){
+  const i=Math.min(2,Math.floor(seconds/1.8));
+  if(choice!==i){choice=i;selectSound()}
+ }
+}
+function previewDone(){
+ if(playing==='all')choice=2;
+ endSound();selectSound();$('soundMsg').textContent=''
+}
+function previewFailed(id){
+ if(id!==playEpoch)return;
+ endSound();closeOutput();mediaOnly=!mediaOnly;selectSound();
+ $('soundMsg').textContent='Riproduzione interrotta. Tocca di nuovo il suono per usare il lettore alternativo.'
+}
+function directPreview(url,which,id){
+ const audio=new Audio(url);player=audio;
+ audio.ontimeupdate=()=>{if(player===audio)updatePreview(which,audio.currentTime)};
+ audio.onended=()=>{if(player===audio)previewDone()};
+ audio.onerror=()=>previewFailed(id);
+ playTimer=setTimeout(()=>previewFailed(id),which==='all'?12500:9000);
+ audio.play().catch(()=>previewFailed(id))
+}
+async function webPreview(url,which,id){
+ const ac=output;
+ try{
+  // Call resume inside the tap, before any asynchronous network work.
+  const resume=ac.resume();
+  const data=soundCache.get(url)||fetch(url).then(r=>{
+   if(!r.ok)throw Error('Missing sample');
+   return r.arrayBuffer()
+  }).then(bytes=>ac.decodeAudioData(bytes));
+  const [,buffer]=await Promise.all([resume,data]);
+  if(id!==playEpoch)return;
+  soundCache.set(url,buffer);
+  if(ac.state!=='running')await ac.resume();
+  if(id!==playEpoch)return;
+  const node=ac.createBufferSource();node.buffer=buffer;node.connect(ac.destination);player=node;
+  node.onended=()=>{if(player===node)previewDone()};
+  // Allow the hardware route to settle before the short attack of the drum.
+  const startAt=ac.currentTime+.18;
+  node.start(startAt);
+  clearTimeout(playTimer);
+  playTimer=setTimeout(()=>previewFailed(id),buffer.duration*1000+2300);
+  function tick(){
+   if(id!==playEpoch)return;
+   updatePreview(which,Math.max(0,ac.currentTime-startAt));
+   previewClock=setTimeout(tick,70)
+  }
+  tick()
+ }catch{
+  if(id!==playEpoch)return;
+  endSound();closeOutput();playbackMode();playing=which;selectSound();
+  try{directPreview(url,which,playEpoch)}catch{previewFailed(playEpoch)}
+ }
 }
 function soundPanel(){
  if(previousDrum!==D()){
@@ -531,25 +616,46 @@ function soundPanel(){
  selectSound();
 }
 function validSound(x){return Array.isArray(x)&&x.length===2&&x.every(Number.isInteger)&&!!sounds[x[0]]?.[x[1]]}
-function audition(which){silenceVoice();voiceUI();
- let same=playing===which;endSound();
- if(same){selectSound();return}
- if(stream||waiting){stop();say('Microfono fermato per ascoltare gli esempi. Riavvialo per misurare.');render()}
+function audition(which){
+ const same=playing===which;endSound();
+ if(same){selectSound();$('soundMsg').textContent='';return}
+ const capturing=!!stream||waiting;
+ // Cancel pending file decoding too. A late result must not start a spoken cue.
+ if(capturing||ctx){
+  stop(true,true);
+  say(capturing?'Microfono fermato. Tocca Avvia ascolto per misurare di nuovo.':'');
+  render()
+ }else{silenceVoice();voiceUI()}
+ playbackMode();
  playing=which;choice=which==='all'?0:Number(which);
- const audio=new Audio('./audio/'+family+'-'+which+'.wav');player=audio;
- $('soundMsg').textContent='';
- audio.ontimeupdate=()=>{if(player!==audio)return;
- $('progress').style.width=Math.min(100,audio.currentTime/(which==='all'?5.4:1.8)*100)+'%';
- if(which==='all'){let j=Math.min(2,Math.floor(audio.currentTime/1.8));if(choice!==j){choice=j;selectSound()}}};
- audio.onended=()=>{if(player===audio){endSound();selectSound()}};
- const fail=()=>{if(player===audio){endSound();selectSound();$('soundMsg').textContent='Audio non disponibile. Ricarica la pagina e riprova.'}};
- audio.onerror=fail;selectSound();audio.play().catch(fail)
+ const url='./audio/'+family+'-'+which+'.wav',id=playEpoch;
+ $('soundMsg').textContent='';selectSound();
+ try{
+  if(!mediaOnly&&AC&&typeof fetch==='function'){
+   if(!output||output.state==='closed')output=new AC();
+   if(output.createBufferSource){
+    playTimer=setTimeout(()=>previewFailed(id),8000);
+    webPreview(url,which,id);return
+   }
+  }
+  directPreview(url,which,id)
+ }catch{previewFailed(id)}
 }
+$('alternate').onclick=()=>{
+ const which=playing||String(choice);
+ endSound();closeOutput();mediaOnly=!mediaOnly;
+ audition(which);
+ if(playing)$('soundMsg').textContent=mediaOnly?'Lettore del browser':'Lettore Web Audio'
+};
 options('group',families,0);
 $('group').onchange=e=>{endSound();family=e.target.selectedIndex;choice=0;$('soundMsg').textContent='';selectSound()};
 for(let j=0;j<3;j++)$('play'+j).onclick=()=>audition(String(j));
 $('compare').onclick=()=>audition('all');
-$('samples').ontoggle=()=>{if(!$('samples').open){endSound();selectSound()}};
+$('samples').ontoggle=()=>{
+ if(!$('samples').open){endSound();selectSound();return}
+ silenceVoice();voiceUI();
+ if(stream||waiting){stop(false,true);say('Microfono fermato per la libreria. La misura resta visibile.');render()}
+};
 $('adopt').onclick=()=>{
  endSound();selectSound();let [f,b,r]=sounds[family][choice];
  if(D().heads.some(h=>h.ref)&&!confirm('Sostituire i riferimenti di entrambe le pelli? Le misure salvate restano invariate.'))return;
@@ -560,7 +666,7 @@ $('forget').onclick=()=>{
  if(!confirm('Rimuovere l’obiettivo e i due riferimenti? Le misure restano salvate.'))return;
  delete D().sound;D().heads.forEach(h=>h.ref=0);persist();reset();render()
 };
-window.addEventListener('pagehide',endSound);
+window.addEventListener('pagehide',()=>{endSound();closeOutput()});
 
 // Each head keeps a separate, temporary pass. Only confirmed readings enter kit storage.
 const sessions=new WeakMap(),pictures=new WeakMap();
