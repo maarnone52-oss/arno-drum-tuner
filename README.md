@@ -51,3 +51,7 @@ Con **Passa da solo al prossimo tirante** la posizione selezionata si aggiorna d
 ## Controllo dell’ingresso
 
 Il livello si aggiorna anche durante le indicazioni vocali. La dicitura "In ascolto" richiede campioni audio non nulli sul canale selezionato. Dopo la frase e la pausa anti-eco, l’app prova a riattivare il contesto audio se sospeso. In assenza prolungata di segnale prova una riapertura dello stesso ingresso senza ripetere l’annuncio. Se appare **Ripristina microfono**, verifica il canale e tocca il pulsante. Le misure confermate del giro rimangono disponibili. Il comportamento di Safari e degli accessori USB richiede una verifica su iPhone.
+
+## Ascolto dopo una misura
+
+Aprendo la libreria sonora si ferma l’acquisizione e si interrompe l’eventuale annuncio. La misura resta visibile. Per tornare alla batteria tocca **Avvia ascolto**. Il lettore Web Audio scarica solo gli esempi WAV dal sito e li decodifica in memoria. Se la barra avanza senza suono, **Non senti? Cambia lettore e riprova** ripete il suono con il lettore alternativo.

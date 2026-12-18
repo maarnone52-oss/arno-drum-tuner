@@ -122,3 +122,44 @@ vm.runInNewContext(js+`
  console.log('Ripresa microfono, VU, silenzio, voce bloccata e arresto OK')
 })()
 `,{Audio,assert,console,document,navigator,Date:{now:()=>time},advanceClock:n=>time+=n,countOpens:()=>opens,window:{AudioContext:MockContext,isSecureContext:true,speechSynthesis:fakeVoice,SpeechSynthesisUtterance:class{constructor(text){this.text=text}},addEventListener(){}},Option:El,localStorage:{getItem:()=>null},clearTimeout(){},setTimeout(fn,ms){if(ms===450)voiceTail=fn},finishEcho(){voiceTail()}}).catch(e=>{console.error(e);process.exitCode=1})
+
+// Capture -> library -> another capture. Exercise both audio paths with actual WAV bytes.
+class TestPlayback extends MockContext{
+ constructor(){super();this.currentTime=1}
+ async decodeAudioData(bytes){
+  const a=Float32Array.from(new Int16Array(bytes,44),v=>v/32768);
+  return {numberOfChannels:1,sampleRate:44100,getChannelData:()=>a,duration:a.length/44100}
+ }
+ createBufferSource(){return {connect(){},disconnect(){},start(t){this.startTime=t},stop(){this.stopped=true}}}
+}
+const bytesFor=url=>{
+ const f=fs.readFileSync('dist/'+url);return f.buffer.slice(f.byteOffset,f.byteOffset+f.length)
+};
+const previewEls={},previewDoc={...document,getElementById:id=>previewEls[id]??=new El()};
+previewDoc.getElementById('modes').children=[new El(),new El(),new El()];
+const previewNav={audioSession:{type:'auto'},mediaDevices:{async getUserMedia(){const track={readyState:'live',stop(){this.readyState='ended'}};return {getTracks:()=>[track],getAudioTracks:()=>[track]}}}};
+vm.runInNewContext(js+`
+(async()=>{
+ await start();const original=ctx,track=stream.getAudioTracks()[0];
+ H().ref=200;guiding=true;voiceOn=true;
+ feed(Float32Array.from({length:14400},(_,i)=>.4*Math.sin(2*Math.PI*200*i/48000)*Math.exp(-i/5400)),48000);
+ assert(quiet);assert.equal(hit.f,200);
+ $('samples').open=true;$('samples').ontoggle();
+ assert(!quiet&&!stream&&!proc);assert.equal(track.readyState,'ended');
+ $('play0').onclick();await turn();
+ assert.equal(output,original);assert.equal(player.startTime,1.18);assert.equal(hit.f,200);
+ assert.equal(navigator.audioSession.type,'playback');
+ const old=player;$('compare').onclick();await turn();assert(old.stopped);
+ assert.equal(player.buffer.duration,5.4);player.onended();assert.equal(playing,'');
+ assert.equal(navigator.audioSession.type,'auto');
+ await start();assert.equal(ctx,original);assert.equal(navigator.audioSession.type,'play-and-record');
+ $('play1').onclick();await turn();assert(player.startTime);assert(!stream);
+ $('alternate').onclick();assert(player.path.endsWith('0-1.wav'));player.onended();
+ $('alternate').onclick();await turn();assert(player.startTime);player.onended();
+ await $('audio').onchange({target:{files:[{size:200000,arrayBuffer:async()=>bytesFor('audio/0-1.wav')}]}});
+ assert.equal(hit.f,190);assert(quiet);$('play2').onclick();await turn();
+ assert(!quiet);assert.equal(player.buffer.duration,1.8);assert.equal(hit.f,190);
+ $('compare').onclick();endSound();await turn();assert(!player);
+ closeOutput();console.log('Microfono, guida, confronto, file importato e lettore alternativo OK')
+})()
+`,{Audio,assert,console,document:previewDoc,navigator:previewNav,fetch:async url=>({ok:true,arrayBuffer:async()=>bytesFor(url)}),bytesFor,turn:()=>new Promise(r=>setImmediate(r)),window:{AudioContext:TestPlayback,isSecureContext:true,speechSynthesis:fakeVoice,SpeechSynthesisUtterance:class{constructor(text){this.text=text}},addEventListener(){}},Option:El,localStorage:{getItem:()=>null},clearTimeout(){},setTimeout(){}}).catch(e=>{console.error(e);process.exitCode=1})
